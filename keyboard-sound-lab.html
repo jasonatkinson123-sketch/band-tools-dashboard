@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Keyboard Sound Lab · General Music</title>
+<style>
+:root{color-scheme:dark;--bg:#10172f;--panel:#1e2c4b;--ink:#fff;--muted:#c0cce3;--cyan:#5de4e7;--yellow:#ffd447;--pink:#ff73a9}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#293b70,transparent 65%),var(--bg);font:16px/1.45 system-ui,sans-serif;color:var(--ink)}main{width:min(1150px,95vw);margin:18px auto 36px}a{color:var(--cyan)}h1{font-size:clamp(28px,5vw,46px);line-height:1.1;color:var(--yellow);margin:12px 0 5px}h2{font-size:19px;margin:0 0 10px}p{color:var(--muted);margin:5px 0 14px}.panel{padding:15px;background:var(--panel);border:2px solid #52668d;border-radius:16px;margin:12px 0;box-shadow:0 5px 0 #090f22}.top,.controls,.sound-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.top{justify-content:space-between}.sound-head{justify-content:space-between}.sound-head h2{margin:0}.controls{justify-content:space-between;align-items:flex-end}.controls>label{display:grid;gap:5px;font-weight:650}.presets{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin-top:12px}button,select{background:#304364;color:#fff;border:2px solid #8294ba;border-radius:10px;font:inherit;padding:10px 12px;cursor:pointer;min-height:44px}button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--yellow);outline-offset:3px}button:hover{border-color:var(--cyan)}button:disabled{opacity:.6;cursor:wait}.preset{font-weight:700;min-height:56px}.preset[aria-pressed=true]{color:#11172f;background:var(--cyan);border-color:var(--cyan);box-shadow:0 0 0 2px #fff7}.primary{background:var(--yellow);border-color:var(--yellow);color:#11172f;font-weight:750}.stop{background:#53233f;border-color:var(--pink);font-weight:700}.sub{color:var(--muted);font-size:14px}.soundname{color:var(--cyan);font-weight:700}.effects{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.effect{background:#15223d;padding:12px;border-radius:10px;border:1px solid #556584;min-width:0}.effect.on{border-color:var(--cyan)}.effect label{display:flex;justify-content:space-between;gap:6px;font-weight:700}.effect output{color:var(--cyan);font-size:13px}.effect p{font-size:13px;margin:5px 0 0}input[type=range]{accent-color:var(--cyan);width:100%;cursor:pointer;min-height:28px}.volume{width:140px;max-width:100%}.keyboard-wrap{margin:16px 0 8px;overflow-x:auto;padding:4px 4px 9px}.keyboard{position:relative;display:flex;height:clamp(190px,29vw,270px);min-width:0;touch-action:none;user-select:none;-webkit-user-select:none;background:#070c18;border:4px solid #070c18;border-radius:10px;padding:0;isolation:isolate}.key{position:relative;min-width:0;min-height:0;padding:0;border-radius:0 0 6px 6px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px;touch-action:none;user-select:none;line-height:1.1;outline-offset:-4px!important;font-weight:750}.white{flex:1;background:linear-gradient(#dce4ef 0%,#fff 35%);border:1px solid #778298;color:#17243c;padding-bottom:11px;box-shadow:inset 0 -6px 0 #b7c4d8}.black{position:absolute;top:0;z-index:2;background:linear-gradient(#46516a,#111827 32%);border:1px solid #050911;color:white;height:62%;padding-bottom:9px;box-shadow:inset 0 -5px 0 #050911,1px 3px 4px #0008}.white.active,.white:active{background:var(--cyan);color:#102032;box-shadow:inset 0 -4px 0 #229aab}.black.active,.black:active{background:var(--yellow);color:#11172f;box-shadow:inset 0 -3px 0 #c19b23}.key .shortcut{font-size:11px;font-weight:500;opacity:.8}.key .notename{font-size:clamp(10px,1.5vw,16px)}.keyboard[data-wide=true]{min-width:630px}.midi-line{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.midi-line p{margin:0;flex:1;min-width:190px}.note-readout{color:var(--yellow);font-weight:700;min-height:1.5em}.reset{min-height:34px;font-size:13px;padding:6px 10px}.prompt{color:var(--muted);font-size:14px;margin-top:14px}.footer{color:var(--muted);font-size:13px}#audio-status:empty{display:none}
+@media(max-width:700px){.effects,.presets{grid-template-columns:repeat(2,minmax(0,1fr))}.panel{padding:11px}.controls{justify-content:flex-start}.keyboard{height:210px}.preset{min-height:48px}.key .notename{font-size:13px}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+</style></head>
+<body><main><a href="general-music.html">← General Music</a><div class="top"><div><h1>Keyboard Sound Lab</h1><p>Pick a sound. Play the keys. Change the effects!</p></div><button id="panic" class="stop" type="button">■ Stop all sounds</button></div>
+<section class="panel" aria-labelledby="sound-title"><div class="sound-head"><h2 id="sound-title">1 · Choose a sound</h2><span id="soundName" class="soundname">Grand Piano</span></div><div id="presets" class="presets" role="group" aria-label="Keyboard sounds"></div></section>
+<section class="panel" aria-labelledby="play-title"><h2 id="play-title">2 · Play the keyboard</h2><div class="controls"><label>Octave <select id="octave"><option value="36">C2 · Low</option><option value="48">C3</option><option value="60" selected>C4 · Middle</option><option value="72">C5 · High</option></select></label><label>Keyboard size <select id="size"><option value="1">1 octave</option><option value="2">2 octaves</option></select></label><label class="volume" for="volume">Volume <input type="range" id="volume" min="0" max="100" value="40" aria-label="Master volume"></label><span id="notes" class="note-readout">Play a note!</span></div><div class="keyboard-wrap"><div id="keyboard" class="keyboard" role="group" aria-label="Playable piano keyboard"></div></div><div class="sub">Touch, click, or use the computer keys shown on the piano. Play more than one note at once.</div><p id="audio-status" role="status" class="sub"></p></section>
+<section class="panel" aria-labelledby="effect-title"><div class="sound-head"><h2 id="effect-title">3 · Change the effects</h2><button id="clearFX" class="reset" type="button">Clear effects</button></div><div class="effects">
+<div class="effect"><label for="reverb">Reverb <output id="reverbVal" for="reverb">Off</output></label><input type="range" id="reverb" min="0" max="100" value="0"><p>Like a big room.</p></div>
+<div class="effect"><label for="echo">Echo <output id="echoVal" for="echo">Off</output></label><input type="range" id="echo" min="0" max="100" value="0"><p>Repeating notes.</p></div>
+<div class="effect"><label for="tremolo">Tremolo <output id="tremoloVal" for="tremolo">Off</output></label><input type="range" id="tremolo" min="0" max="100" value="0"><p>Volume pulses.</p></div>
+<div class="effect"><label for="distortion">Distortion <output id="distortionVal" for="distortion">Off</output></label><input type="range" id="distortion" min="0" max="100" value="0"><p>Fuzzy, crunchy sound.</p></div>
+</div></section>
+<section class="panel" aria-labelledby="midi-title"><h2 id="midi-title">USB keyboard (optional)</h2><div class="midi-line"><button id="connect" type="button" class="primary">Connect USB MIDI</button><p id="midiStatus" role="status" class="sub">Plug in a MIDI keyboard, then press Connect. Or just use the on-screen piano.</p></div></section>
+<p class="prompt"><strong>Try it:</strong> Play the same note using two different sounds. Turn up echo and listen to what happens after you let go. Try two effects together.</p><p class="footer">Free play · No score or timer · Sounds are synthesized in your browser, not recorded samples.</p></main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const presets={
+ piano:{name:'Grand Piano',a:.006,d:1.05,s:.07,r:.24,w:[[1,1],[2,.43],[3,.20],[4,.11],[6,.045]],filter:7},
+ ep:{name:'Electric Piano',a:.012,d:1.7,s:.12,r:.4,w:[[1,1],[2,.22],[3,.11],[7.02,.12]],filter:9},
+ organ:{name:'Organ',a:.022,d:.22,s:.92,r:.09,w:[[1,1],[2,.66],[3,.32],[4,.24],[6,.13]],filter:12},
+ harpsi:{name:'Harpsichord',a:.004,d:.55,s:.055,r:.12,w:[[1,.66],[2,.8],[3,.5],[4,.32],[5,.21],[7,.1]],filter:13},
+ bells:{name:'Bells',a:.006,d:2.1,s:.025,r:.62,w:[[1,1],[2.01,.42],[3.48,.28],[4.16,.16],[6.22,.10]],filter:15},
+ lead:{name:'Synth Lead',a:.025,d:.35,s:.76,r:.23,w:[[1,.78,'sawtooth'],[1.003,.26,'square']],filter:5},
+ pad:{name:'Space Pad',a:.30,d:.65,s:.8,r:.85,w:[[1,.58,'triangle'],[.997,.32,'sawtooth'],[1.004,.32,'sawtooth'],[2,.15]],filter:3.5},
+ bass:{name:'Synth Bass',a:.013,d:.38,s:.63,r:.17,w:[[1,.84,'triangle'],[.5,.38],[1.002,.28,'square']],filter:4}
+};
+let selected='piano',ctx,master,compressor,fx,impulse,resumePromise,midi;
+const voices=new Map(),live=new Set(),deferred=new Set(),pedals=new Set(),pointerHeld=new Map(),computerHeld=new Map(),midiInputs=new Map();
+const effectIds=['reverb','echo','tremolo','distortion'];
+const names=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
+const blackSet=new Set([1,3,6,8,10]);
+const shortcuts=['KeyZ','KeyS','KeyX','KeyD','KeyC','KeyV','KeyG','KeyB','KeyH','KeyN','KeyJ','KeyM','KeyQ','Digit2','KeyW','Digit3','KeyE','KeyR','Digit5','KeyT','Digit6','KeyY','Digit7','KeyU','KeyI'];
+const noteName=n=>names[n%12]+(Math.floor(n/12)-1);
+const base=()=>Number($('octave').value),count=()=>Number($('size').value)*12+1;
+$('size').value=matchMedia('(max-width:700px)').matches?'1':'2';
+for(const [id,p] of Object.entries(presets)){const b=document.createElement('button');b.type='button';b.className='preset';b.textContent=p.name;b.setAttribute('aria-pressed',String(id===selected));b.onclick=()=>{selected=id;$('soundName').textContent=p.name;for(const c of $('presets').children)c.setAttribute('aria-pressed',String(c===b));};$('presets').append(b)}
+function buildKeyboard(){const k=$('keyboard');k.replaceChildren();const total=count(),whites=Array.from({length:total},(_,i)=>i).filter(i=>!blackSet.has((base()+i)%12)).length;k.dataset.wide=String(total>13);let w=0;
+ for(let i=0;i<total;i++){const n=base()+i,b=document.createElement('button'),black=blackSet.has(n%12);b.type='button';b.className='key '+(black?'black':'white');b.dataset.note=n;b.setAttribute('aria-label',noteName(n));b.innerHTML='<span class="notename">'+noteName(n)+'</span><span class="shortcut">'+(shortcuts[i]||'').replace(/^Key|^Digit/,'')+'</span>';if(black){b.style.left=((w-.31)*100/whites)+'%';b.style.width=(.62*100/whites)+'%'}else w++;k.append(b)}
+ paint();
+}
+function paint(){const active=new Set([...voices.values()].map(v=>v.note));for(const k of $('keyboard').children)k.classList.toggle('active',active.has(Number(k.dataset.note)));$('notes').textContent=active.size?[...active].sort((a,b)=>a-b).map(noteName).join(' · '):'Play a note!'}
+function gain(value){const n=ctx.createGain();n.gain.value=value;return n}
+function makeFX(){const input=gain(1),clean=gain(1),drive=gain(7),shaper=ctx.createWaveShaper(),grit=gain(0),trem=gain(1),lfo=ctx.createOscillator(),depth=gain(0),send=gain(0),delay=ctx.createDelay(1),feedback=gain(0),damp=ctx.createBiquadFilter(),echoWet=gain(0),revSend=gain(0),conv=ctx.createConvolver(),revWet=gain(0);
+ const curve=new Float32Array(2048);for(let i=0;i<curve.length;i++)curve[i]=Math.tanh(3*(2*i/(curve.length-1)-1))/Math.tanh(3);shaper.curve=curve;shaper.oversample='2x';
+ input.connect(clean).connect(trem);input.connect(drive).connect(shaper).connect(grit).connect(trem);lfo.frequency.value=5; lfo.connect(depth).connect(trem.gain);lfo.start();trem.connect(compressor);
+ delay.delayTime.value=.32;damp.type='lowpass';damp.frequency.value=2400;trem.connect(send).connect(delay);delay.connect(damp).connect(feedback).connect(delay);delay.connect(echoWet).connect(compressor);
+ if(!impulse){const length=Math.floor(ctx.sampleRate*2.1);impulse=ctx.createBuffer(2,length,ctx.sampleRate);for(let ch=0;ch<2;ch++){const a=impulse.getChannelData(ch);for(let i=0;i<length;i++)a[i]=(Math.random()*2-1)*Math.pow(1-i/length,2.8)}}
+ conv.buffer=impulse;trem.connect(revSend).connect(conv).connect(revWet).connect(compressor);
+ return {input,clean,drive,shaper,grit,trem,lfo,depth,send,delay,feedback,damp,echoWet,revSend,conv,revWet};
+}
+function ensureAudio(){try{if(!ctx){const C=window.AudioContext||window.webkitAudioContext;if(!C)throw Error('Web Audio is not available');ctx=new C();compressor=ctx.createDynamicsCompressor();compressor.threshold.value=-18;compressor.knee.value=16;compressor.ratio.value=8;compressor.attack.value=.004;compressor.release.value=.2;master=gain(Number($('volume').value)/100*.7);compressor.connect(master).connect(ctx.destination);fx=makeFX();updateFX()}
+ if(ctx.state!=='running'&&!resumePromise){resumePromise=ctx.resume().then(()=>{$('audio-status').textContent='';}).catch(()=>{$('audio-status').textContent='Tap a piano key to enable audio.';}).finally(()=>{resumePromise=null})}return true;
+ }catch(e){$('audio-status').textContent='Audio is unavailable in this browser.';return false}}
+function smooth(param,value){param.setTargetAtTime(value,ctx.currentTime,.035)}
+function updateFX(){const v={};for(const id of effectIds){v[id]=Number($(id).value)/100;$(id+'Val').textContent=v[id]?Math.round(v[id]*100)+'%':'Off';$(id).closest('.effect').classList.toggle('on',v[id]>0)}if(!fx)return;
+ smooth(fx.clean.gain,1-.75*v.distortion);smooth(fx.grit.gain,.48*v.distortion);smooth(fx.depth.gain,.45*v.tremolo);smooth(fx.trem.gain,1-.45*v.tremolo);smooth(fx.send.gain,v.echo?1:0);smooth(fx.echoWet.gain,.65*v.echo);smooth(fx.feedback.gain,.58*v.echo);smooth(fx.revSend.gain,v.reverb?1:0);smooth(fx.revWet.gain,.95*v.reverb)}
+for(const id of effectIds)$(id).addEventListener('input',updateFX);$('clearFX').onclick=()=>{for(const id of effectIds)$(id).value=0;updateFX()};$('volume').oninput=()=>{if(master)smooth(master.gain,Number($('volume').value)/100*.7)};
+function release(v,fast=false){if(!v)return;if(v.released&&!fast)return;v.released=true;const t=ctx.currentTime,r=fast?.035:v.p.r;
+ if(typeof v.env.gain.cancelAndHoldAtTime==='function'){try{v.env.gain.cancelAndHoldAtTime(t)}catch{v.env.gain.cancelScheduledValues(t);v.env.gain.setValueAtTime(v.env.gain.value,t)}}else{const age=t-v.start;let current=age<v.p.a?v.peak*Math.max(0,age)/v.p.a:age<v.p.a+v.p.d?v.peak*Math.pow(v.p.s,(age-v.p.a)/v.p.d):v.peak*v.p.s;v.env.gain.cancelScheduledValues(t);v.env.gain.setValueAtTime(Math.max(.00001,current),t)}
+ v.env.gain.setTargetAtTime(0,t,r/4);for(const o of v.oscs)try{o.stop(t+r+.03)}catch{}
+}
+function noteOff(id,fast=false){const v=voices.get(id);if(v){voices.delete(id);release(v,fast);paint()}deferred.delete(id)}
+function noteOn(id,n,velocity=90){if(!Number.isInteger(n)||n<0||n>127||!ensureAudio())return;noteOff(id,true);if(voices.size>=24)noteOff(voices.keys().next().value,true);if(live.size>=42)release(live.values().next().value,true);
+ const p=presets[selected],t=ctx.currentTime,f=440*Math.pow(2,(n-69)/12),filter=ctx.createBiquadFilter(),env=gain(0),peak=.23*Math.pow(Math.max(1,Math.min(127,velocity))/127,.8);filter.type='lowpass';filter.frequency.value=Math.min(ctx.sampleRate*.42,Math.max(180,f*p.filter));filter.Q.value=.55;filter.connect(env).connect(fx.input);
+ env.gain.setValueAtTime(0,t);env.gain.linearRampToValueAtTime(peak,t+p.a);env.gain.exponentialRampToValueAtTime(Math.max(.00001,peak*p.s),t+p.a+p.d);
+ const sum=p.w.reduce((a,w)=>a+w[1],0),oscs=[],partials=[];for(const [ratio,amp,type] of p.w){if(f*ratio>=ctx.sampleRate*.45)continue;const o=ctx.createOscillator(),g=gain(amp/sum);o.type=type||'sine';o.frequency.value=f*ratio;o.connect(g).connect(filter);oscs.push(o);partials.push(g)}
+ const v={note:n,p,start:t,peak,env,filter,oscs,partials,released:false};voices.set(id,v);live.add(v);if(oscs.length){oscs[0].onended=()=>{live.delete(v);for(const o of oscs)o.disconnect();for(const g of partials)g.disconnect();filter.disconnect();env.disconnect()};for(const o of oscs)o.start(t)}else{live.delete(v);voices.delete(id);filter.disconnect();env.disconnect()}paint();
+}
+function panic(){if(ctx){for(const v of live)release(v,true);if(fx){try{fx.lfo.stop()}catch{}for(const node of Object.values(fx))try{node.disconnect()}catch{}fx=makeFX();updateFX()}}voices.clear();deferred.clear();pedals.clear();pointerHeld.clear();computerHeld.clear();paint()}
+$('panic').onclick=panic;$('octave').onchange=()=>{panic();buildKeyboard()};$('size').onchange=()=>{panic();buildKeyboard()};
+const keyboard=$('keyboard');
+function keyAt(x,y){const k=document.elementFromPoint(x,y)?.closest('.key');return k&&keyboard.contains(k)?Number(k.dataset.note):null}
+keyboard.addEventListener('pointerdown',e=>{const k=e.target.closest('.key');if(!k||(e.pointerType==='mouse'&&e.button!==0))return;e.preventDefault();const id=e.pointerId,n=Number(k.dataset.note);pointerHeld.set(id,n);try{keyboard.setPointerCapture(id)}catch{}noteOn('p:'+id,n,95)});
+keyboard.addEventListener('pointermove',e=>{const id=e.pointerId;if(!pointerHeld.has(id))return;const n=keyAt(e.clientX,e.clientY);if(n===pointerHeld.get(id))return;noteOff('p:'+id);pointerHeld.set(id,n);if(n!==null)noteOn('p:'+id,n,95)});
+function endPointer(e){if(pointerHeld.has(e.pointerId)){pointerHeld.delete(e.pointerId);noteOff('p:'+e.pointerId)}}
+window.addEventListener('pointerup',endPointer);window.addEventListener('pointercancel',endPointer);keyboard.addEventListener('lostpointercapture',endPointer);
+keyboard.addEventListener('click',e=>{const k=e.target.closest('.key');if(k&&e.detail===0){const id='access:'+k.dataset.note;noteOn(id,Number(k.dataset.note));setTimeout(()=>noteOff(id),300)}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){panic();return}if(e.ctrlKey||e.altKey||e.metaKey||e.target.closest('input,select,textarea,[contenteditable]'))return;const i=shortcuts.indexOf(e.code);if(i<0||i>=count())return;e.preventDefault();if(e.repeat||computerHeld.has(e.code))return;computerHeld.set(e.code,base()+i);noteOn('k:'+e.code,base()+i,95)});
+document.addEventListener('keyup',e=>{if(computerHeld.has(e.code)){computerHeld.delete(e.code);noteOff('k:'+e.code)}});
+window.addEventListener('blur',()=>{if(voices.size)panic()});document.addEventListener('visibilitychange',()=>{if(document.hidden&&ctx)panic()});
+function groupFor(port,ch){return 'm:'+port.id+':'+ch+':'}
+function midiMessage(port,e){const [status,n,v=0]=e.data;if(status<128||status>=240)return;const type=status&240,ch=status&15,group=groupFor(port,ch),id=group+n;
+ if(type===144&&v>0){deferred.delete(id);noteOn(id,n,v)}
+ else if(type===128||(type===144&&v===0)){if(pedals.has(group)&&voices.has(id))deferred.add(id);else noteOff(id)}
+ else if(type===176&&n===64){if(v>=64)pedals.add(group);else{pedals.delete(group);for(const key of [...deferred])if(key.startsWith(group))noteOff(key)}}
+ else if(type===176&&(n===120||n===123)){pedals.delete(group);for(const key of [...voices.keys()])if(key.startsWith(group))noteOff(key,true)}
+}
+function syncMidi(){const connected=[...midi.inputs.values()].filter(p=>p.state==='connected');const ids=new Set(connected.map(p=>p.id));
+ for(const [id,p] of midiInputs)if(!ids.has(id)){p.onmidimessage=null;midiInputs.delete(id);for(const key of [...voices.keys()])if(key.startsWith('m:'+id+':'))noteOff(key,true);for(const group of [...pedals])if(group.startsWith('m:'+id+':'))pedals.delete(group)}
+ for(const p of connected){p.onmidimessage=e=>midiMessage(p,e);midiInputs.set(p.id,p)}
+ $('midiStatus').textContent=connected.length?'Connected: '+connected.map(p=>p.name||'USB MIDI keyboard').join(', ')+' · Play your keyboard!':'MIDI enabled. Plug in a USB MIDI keyboard; it will connect automatically.';$('connect').textContent=connected.length?'USB MIDI connected':'Refresh USB MIDI';
+}
+$('connect').onclick=async()=>{ensureAudio();if(!navigator.requestMIDIAccess){$('midiStatus').textContent='USB MIDI is not supported in this browser. Try Chrome or Edge on a computer using the HTTPS page.';return}const b=$('connect');b.disabled=true;try{if(!midi){midi=await navigator.requestMIDIAccess({sysex:false});midi.onstatechange=syncMidi}syncMidi()}catch(e){$('midiStatus').textContent='Could not connect to MIDI. Allow MIDI access in your browser, or check with your school administrator.'}finally{b.disabled=false}};
+buildKeyboard();updateFX();
+</script></body></html>
