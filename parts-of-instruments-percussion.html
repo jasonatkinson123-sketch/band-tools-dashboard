@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#101a32"><title>Parts of Instruments · Percussion · Derby General Music</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101a32;color:#f7faff;font:18px/1.35 system-ui,Arial,sans-serif}main{max-width:1120px;margin:auto;padding:16px 20px 28px}header,.toolbar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}a{color:#bce9ff}button{font:inherit;cursor:pointer;touch-action:manipulation}button:focus-visible,a:focus-visible{outline:4px solid #9deaff;outline-offset:3px}button:disabled{cursor:default}.small{font-size:15px;color:#c4d4ea}.control{min-height:44px;padding:8px 14px;border:1px solid #8299bc;border-radius:10px;background:#263957;color:white;font-weight:650}.control[aria-pressed=true],.primary{background:#ffda82;color:#18263f;border-color:#ffda82;font-weight:800}.kicker{color:#ffda82;font-size:13px;letter-spacing:.14em;font-weight:800;text-transform:uppercase;margin-top:14px}h1{margin:3px 0 4px;font-size:clamp(29px,5vw,49px);line-height:1.12}h2{font-size:clamp(23px,3.4vw,34px);margin:5px 0 8px}.intro{margin:0 0 15px;color:#d6e3f5}.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}.tabs button{min-height:52px}.panel{background:#192944;border:1px solid #536c91;border-radius:18px;padding:clamp(12px,2.5vw,23px)}.bar{height:10px;border-radius:8px;background:#40536f;overflow:hidden;margin:12px 0}.bar>div{height:100%;background:#73d9ac;width:0;transition:width .2s}.stage{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:16px;align-items:start}.visual{background:#f9fbff;color:#18263f;border:2px solid #d4deed;border-radius:14px;min-width:0;text-align:center;padding:12px}.visual svg{display:block;width:100%;height:auto;max-height:245px;margin:auto}.visual p{font-size:clamp(18px,2.5vw,25px);font-weight:750;margin:8px 0}.visual .hinttext{font-size:16px;color:#334c6c;font-weight:500}.choices{display:grid;grid-template-columns:1fr 1fr;gap:10px}.choice{background:#f8fbff;color:#18263f;border:3px solid #b9cce5;border-radius:13px;padding:14px 8px;min-height:88px;font-size:clamp(17px,2.3vw,25px);font-weight:800;text-align:center;overflow-wrap:anywhere}.choice svg{width:100%;height:90px;display:block}.choice.correct{background:#d7f9e5;border-color:#158052;color:#164b33}.choice.wrong{border-color:#e3a03e;background:#fff3d9}.choice:disabled:not(.correct){opacity:.62}.feedback{min-height:3.2em;font-size:clamp(18px,2.1vw,23px);font-weight:700;color:#ffdd8a;margin:12px 0 6px}.feedback.good{color:#a2f0c7}.actions{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}.actions button{min-height:48px}.actions button:disabled{opacity:.42}.guide{margin-top:15px;color:#c9d8ec;font-size:15px}.guide p{margin:.45em 0}.learn{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0}.learn button{background:#fff;color:#192944;border:2px solid #b9cce5;border-radius:12px;padding:8px;min-height:112px;font-weight:750}.learn svg{display:block;width:100%;height:75px}.learn button[aria-pressed=true]{border:4px solid #e7a52d;background:#fff1cf}.done{text-align:center;padding:25px 10px}.done h2{font-size:clamp(32px,6vw,52px);color:#a2f0c7}.done .stars{font-size:50px;color:#ffda82}.done button{margin:5px}.sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}[hidden]{display:none!important}@media(max-width:700px){main{padding:12px}.stage{grid-template-columns:1fr;gap:10px}.visual svg{max-height:170px}.choice{min-height:65px}.tabs{gap:5px}.tabs button{font-size:14px;padding:6px}.learn{grid-template-columns:repeat(2,1fr)}}@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body><main><header><a href="general-music.html">← General Music</a><div class="toolbar"><button class="control" id="copy">Copy activity link</button><button class="control" id="listen">Read aloud</button></div></header><div class="kicker">Derby General Music · Parts of Instruments</div><h1>Percussion instruments</h1><p class="intro">Look, match and learn. No timer. Try as many times as you need.</p>
+<nav class="tabs" aria-label="Matching rounds"><button class="control" data-round="0">1 · Name the part</button><button class="control" data-round="1">2 · Find the part</button><button class="control" data-round="2">3 · What does it do?</button></nav>
+<section class="panel" id="panel"><div class="toolbar"><span id="count" class="small"></span><div class="toolbar"><button id="easy" class="control" aria-pressed="true">2 choices</button><button id="challenge" class="control" aria-pressed="false">4 choices</button><button id="restart" class="control">Start over</button></div></div><div class="bar" aria-hidden="true"><div id="progress"></div></div><h2 id="question" tabindex="-1"></h2><div id="stage" class="stage"><div id="picture" class="visual"></div><div class="choices" id="choices"></div></div><p id="feedback" class="feedback" role="status" aria-live="polite"></p><div id="actions" class="actions"><button id="hint" class="control">Show a clue</button><button id="next" class="control primary" disabled>Next match →</button></div><div id="finished" class="done" hidden></div></section>
+<details class="guide"><summary>Explore the parts / teacher notes</summary><p>Choose a part to see its picture and job. Illustrations are simplified and not to scale. Accept pointing, eye gaze, gestures, AAC or partner-assisted choices; no speaking required. For a quieter session, simply do not press Read aloud. No student names or data are collected.</p><div id="learn" class="learn"></div><p id="learn-info" role="status"></p></details><p id="copy-status" class="small" role="status"></p></main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const parts={
+head:{name:'Drumhead',job:'Vibrates when struck to make the drum sound',detail:'A drumhead is stretched tightly over a drum. It vibrates when you strike it.',clue:'Look for the flat surface you strike.'},
+rim:{name:'Rim',job:'Holds the drumhead in place around its edge',detail:'The rim, or hoop, helps hold the drumhead tightly on the drum.',clue:'Look for the ring around the edge of the drumhead.'},
+shell:{name:'Shell',job:'Forms the body of a drum',detail:'The shell is the hollow body of the drum. Its shape and material help shape the sound.',clue:'Look for the side wall between the drumheads.'},
+snares:{name:'Snares',job:'Make the snare drum buzz or rattle',detail:'Thin wires stretch across the bottom drumhead. They vibrate against it to create the snare sound.',clue:'Look for the bundle of thin wires across the bottom of the snare drum.'},
+sticks:{name:'Drumsticks',job:'Strike drums to play rhythms',detail:'Drumsticks are usually made of wood and have small tips for striking the drum.',clue:'Look for the pair of long sticks with small tips.'},
+mallets:{name:'Mallets',job:'Strike bars or other percussion instruments',detail:'Mallets have a handle and a larger head, which can be made of rubber, yarn, felt or other materials.',clue:'Look for sticks with large round heads.'},
+bars:{name:'Bars',job:'Vibrate to produce different notes',detail:'Xylophone bars have different lengths. Each bar makes a particular note when struck with a mallet.',clue:'Look for the row of wooden pieces of different lengths.'},
+resonators:{name:'Resonators',job:'Help the sound of the bars carry',detail:'Resonator tubes beneath the bars strengthen the sound at particular pitches.',clue:'Look below the bars for the row of metal tubes.'},
+bell:{name:'Cymbal bell',job:'Makes a bright ringing sound when struck',detail:'The raised center of a cymbal is called the bell. It produces a distinct bright ringing sound.',clue:'Look for the raised dome in the center of the cymbal.'}
+};
+const ids=Object.keys(parts);
+const edge='#344558',metal='#9aaec1',dark='#334155',wood='#c98b51',gold='#d9ae45';
+const path=(d,f,s=edge,w=1.5)=>'<path d="'+d+'" fill="'+f+'" stroke="'+s+'" stroke-width="'+w+'" stroke-linejoin="round" stroke-linecap="round"/>';
+const line=(d,s,w=1.5)=>path(d,'none',s,w);
+const rect=(x,y,w,h,r,f,s=edge,sw=1.5)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="'+r+'" fill="'+f+'" stroke="'+s+'" stroke-width="'+sw+'"/>';
+const ell=(x,y,rx,ry,f,s=edge,sw=1.5)=>'<ellipse cx="'+x+'" cy="'+y+'" rx="'+rx+'" ry="'+ry+'" fill="'+f+'" stroke="'+s+'" stroke-width="'+sw+'"/>';
+const group=(x,y,s,b)=>'<g transform="translate('+x+' '+y+') scale('+s+')">'+b+'</g>';
+function svg(b,label){return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180" role="img" aria-label="'+label+'">'+b+'</svg>'}
+const mark=(x,y,w,h)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="7" fill="none" stroke="#145caa" stroke-width="3.5" stroke-dasharray="7 4"/>';
+const markEllipse=(x,y,rx,ry)=>'<ellipse cx="'+x+'" cy="'+y+'" rx="'+rx+'" ry="'+ry+'" fill="none" stroke="#145caa" stroke-width="3.5" stroke-dasharray="7 4"/>';
+const stick=(x,y,angle=0)=>'<g transform="translate('+x+' '+y+') rotate('+angle+')">'+path('M0 -4 L104 -2 L123 -1 L123 1 L104 2 L0 4 Q-5 0 0 -4 Z',wood,'#83532c')+ell(127,0,6,3.5,wood,'#83532c')+'</g>';
+const mallet=(x,y,angle=0)=>'<g transform="translate('+x+' '+y+') rotate('+angle+')">'+rect(0,-2.5,106,5,2,wood,'#83532c')+ell(112,0,13,13,'#3d6391','#244064',2)+'</g>';
+function snare(bottom=false){
+let b=path('M64 64 L64 121 Q64 153 160 153 Q256 153 256 121 L256 64 Z','#ad6244','#6a392a',2);
+b+=ell(160,122,96,31,'none',edge,5);
+for(let i=0;i<6;i++){const x=77+i*33;const y=111+Math.sin(i/5*Math.PI)*18;b+=rect(x,y-32,8,37,2,metal,edge)+line('M'+(x+4)+' '+(y-29)+' v34','#d9e3ea',1.5)}
+b+=ell(160,64,98,37,metal,edge,2.5)+ell(160,64,90,30,'#f3f2e9','#77899a',1.7);
+if(bottom){b+=rect(76,59,9,12,2,metal)+rect(235,59,9,12,2,metal);for(let i=0;i<8;i++){let y=57+i*2;b+=line('M85 '+y+' H235','#536575',1.2)}}
+return b;
+}
+function bassDrum(){let b=path('M120 30 L195 22 Q248 23 248 91 Q248 158 195 158 L120 152 Z','#ba6b4c','#713f31',2);b+=ell(195,90,54,68,'none',edge,4);b+=ell(120,91,60,63,metal,edge,3)+ell(120,91,52,55,'#f5f4ec','#76889b',1.8);for(let i=0;i<5;i++){let x=148+i*15;b+=rect(x,28+i*.4,9,13,2,metal)+rect(x,140-i*.2,9,13,2,metal)}return b}
+function xylo(){let b=path('M39 113 L281 104 L280 116 L39 126 Z',dark,edge,2);
+for(let i=0;i<9;i++){const x=42+i*27,h=44-i*2.8;b+=rect(x,102,14,h,3,metal,edge)+ell(x+7,102+h,7,2.3,'#758ca0',edge,1)}
+b+=path('M31 74 L284 81 L282 91 L33 88 Z',dark,edge,2);
+for(let i=0;i<9;i++){const x=31+i*28,y=34+i*4,h=73-i*5;b+=rect(x,y,23,h,3,i%2?'#d09859':'#c58246','#784c2b',1.5)+line('M'+(x+3)+' '+(y+3)+' v'+(h-6),'#e9ba84',1.2)}
+return b}
+function cymbal(){let b=path('M25 103 Q42 69 123 64 Q137 42 160 42 Q183 42 197 64 Q278 69 295 103 Q282 128 160 132 Q38 128 25 103 Z',gold,'#967321',2);
+b+=ell(160,103,135,26,'none','#b28b2e',1.6)+ell(160,97,103,17,'none','#bc932f',1.2)+path('M120 69 Q131 41 160 41 Q189 41 200 69 Q190 80 160 80 Q130 80 120 69 Z','#e9c76c','#967321',1.8)+ell(160,48,5,3,dark,'#1d2937');return b}
+function partArt(id){let b='';
+if(id==='head')b=ell(160,90,110,59,'#f3f2e9','#8192a2',4)+ell(160,90,102,51,'#faf9f1','#bac4ca',1);
+if(id==='rim')b=ell(160,90,110,60,metal,edge,2)+ell(160,90,94,46,'#f9fbff',edge,2);
+if(id==='shell')b=path('M75 50 L75 126 Q75 155 160 155 Q245 155 245 126 L245 50 Z','#ad6244','#6a392a',2)+ell(160,50,85,28,'#e8c4a6','#6a392a',2)+ell(160,50,77,22,'#6a392a','#6a392a',1);
+if(id==='snares'){b=rect(35,61,16,58,3,metal)+rect(269,61,16,58,3,metal);for(let i=0;i<12;i++){let y=66+i*4.4;b+=line('M51 '+y+' H269','#536575',1.5)}}
+if(id==='sticks')b=group(26,42,1.8,stick(0,0,10))+group(26,110,1.8,stick(0,0,10));
+if(id==='mallets')b=group(29,48,1.9,mallet(0,0,8))+group(29,112,1.9,mallet(0,0,8));
+if(id==='bars'){for(let i=0;i<7;i++){let h=128-i*11;b+=rect(23+i*40,(180-h)/2,32,h,4,i%2?'#d09859':'#c58246','#784c2b',2)}}
+if(id==='resonators'){for(let i=0;i<7;i++){let h=119-i*12,x=30+i*39;b+=rect(x,29,24,h,4,metal,edge)+ell(x+12,29,12,5,'#52697e',edge)+ell(x+12,29+h,12,4,'#788d9e',edge)}}
+if(id==='bell')b=path('M75 115 Q94 102 112 97 Q122 48 160 48 Q198 48 208 97 Q226 102 245 115 Q222 136 160 136 Q98 136 75 115 Z','#e9c76c','#967321',2)+ell(160,55,7,4,dark,'#1d2937');
+return svg(b,parts[id].name)}
+function instrumentArt(inst,id,highlight=true){
+let b='',m='';
+if(inst==='Snare drum'||inst==='Snare drum (bottom view)'){
+b=snare(inst.includes('bottom'));
+if(id==='head')m=markEllipse(160,64,82,25);
+if(id==='rim')m=mark(60,25,200,78);
+if(id==='shell')m=mark(117,104,84,25);
+if(id==='snares')m=mark(72,51,176,28);
+if(id==='sticks'){b=group(36,13,1,stick(0,0,1)+stick(4,12,1))+group(0,17,.96,snare());m=mark(29,4,150,31)}
+}
+if(inst==='Bass drum'){b=bassDrum();if(id==='head')m=markEllipse(120,91,45,48);if(id==='shell')m=mark(180,53,51,73);if(id==='rim')m=mark(57,25,126,132)}
+if(inst==='Xylophone'){b=xylo();if(id==='bars')m=mark(28,27,254,83);if(id==='resonators')m=mark(35,115,244,37);if(id==='mallets'){b+=mallet(32,18,0)+mallet(183,18,0);m=mark(26,3,284,30)}}
+if(inst==='Cymbal'){b=cymbal();m=mark(117,38,86,45)}
+return svg(b+(highlight?m:''),inst+' with a part outlined');
+}
+const identify=ids.map(id=>({kind:'name',id}));
+const locate=[['Snare drum','head'],['Snare drum','rim'],['Snare drum','shell'],['Snare drum (bottom view)','snares'],['Snare drum','sticks'],['Bass drum','head'],['Bass drum','shell'],['Xylophone','bars'],['Xylophone','resonators'],['Xylophone','mallets'],['Cymbal','bell']].map(([inst,id])=>({kind:'locate',inst,id}));
+const jobs=ids.map(id=>({kind:'job',id}));
+const rounds=[identify,locate,jobs];
+let round=0,step=0,correct=false,n=2,options=[],clued=false;
+const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+function current(){return rounds[round][step]}
+function titleFor(q){return q.kind==='name'?'Match the picture to its name.':q.kind==='locate'?'What is the outlined part?':'Match the part to its job.'}
+function optionText(q,id){return q.kind==='job'?parts[id].job:parts[id].name}
+function buildOptions(q){const pool=ids.filter(x=>x!==q.id);const preferred={head:'rim',rim:'head',shell:'rim',snares:'resonators',sticks:'mallets',mallets:'sticks',bars:'resonators',resonators:'bars',bell:'head'}[q.id];let distractors=shuffle(pool);if(n===2&&pool.includes(preferred))distractors=[preferred];return shuffle([q.id,...distractors.slice(0,n-1)])}
+function start(r=round){if('speechSynthesis'in window)speechSynthesis.cancel();round=r;step=0;correct=false;clued=false;document.querySelectorAll('[data-round]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.round===r)));const u=new URL(location.href);if(r)u.searchParams.set('round',String(r+1));else u.searchParams.delete('round');try{history.replaceState(null,'',u)}catch{}render()}
+function render(){const q=current();if(!q){finish();return}correct=false;clued=false;$('finished').hidden=true;$('stage').hidden=false;$('actions').hidden=false;$('question').textContent=titleFor(q);$('count').textContent='Round '+(round+1)+' of 3 · Match '+(step+1)+' of '+rounds[round].length;$('progress').style.width=100*step/rounds[round].length+'%';$('picture').innerHTML=q.kind==='locate'?instrumentArt(q.inst,q.id)+'<p>'+q.inst+'</p><div class="hinttext">Look inside the blue dashed outline.</div>':partArt(q.id)+(q.kind==='job'?'<p>'+parts[q.id].name+'</p>':'<div class="hinttext">Look at the part.</div>');if(q.kind==='name')$('picture').querySelector('svg').setAttribute('aria-label','Picture of a percussion instrument part');options=buildOptions(q);$('choices').replaceChildren();options.forEach(id=>{const b=document.createElement('button');b.type='button';b.className='choice';b.textContent=optionText(q,id);b.dataset.id=id;b.onclick=()=>choose(id,b);$('choices').append(b)});$('feedback').className='feedback';$('feedback').textContent='Choose a match.';$('next').disabled=true;$('hint').disabled=false;$('next').textContent=step===rounds[round].length-1?'Finish round →':'Next match →'}
+function choose(id,b){if(correct)return;const q=current();$('choices').querySelectorAll('.wrong').forEach(x=>x.classList.remove('wrong'));if(id!==q.id){b.classList.add('wrong');$('feedback').className='feedback';$('feedback').textContent='Try another match. You can use a clue.';return}correct=true;b.classList.add('correct');$('choices').querySelectorAll('button').forEach(x=>x.disabled=true);$('feedback').className='feedback good';$('feedback').textContent='✓ '+parts[id].name+'! '+parts[id].detail;$('progress').style.width=100*(step+1)/rounds[round].length+'%';$('next').disabled=false;$('hint').disabled=true;$('next').focus({preventScroll:true})}
+function finish(){$('stage').hidden=true;$('actions').hidden=true;$('question').textContent='Round '+(round+1)+' complete!';$('count').textContent='All '+rounds[round].length+' matches complete';$('progress').style.width='100%';$('feedback').textContent='';const box=$('finished');box.hidden=false;box.innerHTML='<div class="stars" aria-hidden="true">★ ★ ★</div><h2>Great matching!</h2><p>You finished '+rounds[round].length+' matches.</p>';const next=document.createElement('button');next.className='control primary';next.textContent=round<2?'Next round →':'Play all rounds again';next.onclick=()=>start(round<2?round+1:0);const again=document.createElement('button');again.className='control';again.textContent='Practice this round again';again.onclick=()=>start();box.append(next,again);next.focus({preventScroll:true})}
+$('next').onclick=()=>{if(!correct)return;step++;render();$('question').focus({preventScroll:true})};$('hint').onclick=()=>{if(correct||!current())return;clued=true;const q=current();$('feedback').className='feedback';$('feedback').textContent=q.kind==='job'?parts[q.id].detail:parts[q.id].clue};$('restart').onclick=()=>start();
+document.querySelectorAll('[data-round]').forEach(b=>b.onclick=()=>start(+b.dataset.round));
+function setN(v){if(n===v)return;n=v;$('easy').setAttribute('aria-pressed',String(n===2));$('challenge').setAttribute('aria-pressed',String(n===4));if(current()&&!correct)render()}
+$('easy').onclick=()=>setN(2);$('challenge').onclick=()=>setN(4);
+$('listen').onclick=()=>{if(!('speechSynthesis'in window)){$('copy-status').textContent='Read aloud is not available in this browser.';return}speechSynthesis.cancel();const q=current();let str=q?correct?$('feedback').textContent:titleFor(q)+(q.kind==='locate'?' '+q.inst+'.':q.kind==='job'?' '+parts[q.id].name+'.':'')+' Choices: '+options.map(id=>optionText(q,id)).join('. ')+(clued?' Clue: '+$('feedback').textContent:''):'Round complete!';const u=new SpeechSynthesisUtterance(str);u.rate=.85;speechSynthesis.speak(u)};
+$('copy').onclick=async()=>{const u=new URL(location.href);u.search='';u.hash='';try{await navigator.clipboard.writeText(u.href);$('copy-status').textContent='Activity link copied.'}catch{$('copy-status').textContent='Copy this link: '+u.href}};
+ids.forEach(id=>{const b=document.createElement('button');b.type='button';b.innerHTML=partArt(id)+'<span>'+parts[id].name+'</span>';b.setAttribute('aria-pressed','false');b.onclick=()=>{$('learn').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));$('learn-info').textContent=parts[id].detail};$('learn').append(b)});
+let initial=Number(new URL(location.href).searchParams.get('round'));start(initial>=1&&initial<=3&&Number.isInteger(initial)?initial-1:0);
+</script></body></html>
