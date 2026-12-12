@@ -103,7 +103,7 @@ const $=id=>document.getElementById(id), pi=Math.PI, {sin,cos,abs,sqrt,hypot,flo
 let seed=57;function rnd(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
 const pick=a=>a[floor(rnd()*a.length)], TAU=pi*2;
 const ctx=$('world').getContext('2d',{alpha:false}),fx=$('fx').getContext('2d');
-let W,H,F,px,img,depth,camX,camY,camZ,sy,cy,sp,cp,sky,fog,water,view=330,time=0,mode='title',s=0,quality=.605;
+let W,H,F,px,img,depth,camX,camY,camZ,sy,cy,sp,cp,sky,fog,water,view=330,time=0,mode='title',s=0,quality=.52;
 function resize(){
  let scale=min(1.25,1460/innerWidth,1024/innerHeight,Math.sqrt(1170000/(innerWidth*innerHeight)))*quality;
  W=$('world').width=round(innerWidth*scale);H=$('world').height=round(innerHeight*scale);
@@ -376,7 +376,27 @@ function stage(){
  for(let i=0;i<W;i++){let c=pano.d[row+lookup[i]];px[j*W+i]=tone?blend(c,col,tone):c}
  }
 }
+let regions=[]
+function bundle(){
+ let groups=new Map()
+ for(let q of staticWorld){
+ let id=floor(q.x/10)+100*floor(q.z/10)
+ if(!groups.has(id))groups.set(id,{a:floor(q.x/10)*10+5,b:floor(q.z/10)*10+5,r:8,items:[],coarse:[]})
+ let g=groups.get(id);g.items.push(q);g.r=max(g.r,8+q.pad)
+ if(q.pad>1.18||!q.range&&q.pad>.8)g.coarse.push(q)
+ }
+ regions=Array.from(groups.values())
+}
 function draw(layer){
+ if(layer===staticWorld&&regions.length){
+ for(let g of regions){
+ let v=g.a-camX,u=g.b-camZ,p=v*sy-u*cy
+ if(p< -g.r||p>view+g.r||abs(v*cy+u*sy)>max(0,p)*W/(2*F)+2*g.r+abs(sp)*14)continue
+ draw(quality<.54&&p>49?g.coarse:g.items)
+ }
+ return
+ }
+
  for(let q of layer){
  let v=q.x-camX,u=q.z-camZ,p=v*sy-u*cy;if(q.range&&abs(v)+abs(u)>q.range*1.5)continue;if(q.pad<1.1&&p>83&&quality<.54)continue;if(p< -q.pad||p>view+q.pad||abs(v*cy+u*sy)>max(0,p)*(W*.5/F)+q.pad*2+abs(sp)*13)continue;
  drawFace(q)
@@ -521,8 +541,9 @@ function run(now){
  if(mode!=='walk')return;
  cycle=requestAnimationFrame(run);if(paused||document.hidden){stamp=lastUpdate=now;frameCount=0;return}
  let diff=now-lastUpdate;if(diff<15.1)return;lastUpdate=now;
- let dt=clamp(diff/1000,.001,.106);time+=dt;
- step(dt);render();hud();frameCount++;
+ let span=clamp(diff/1000,.001,.65),count=Math.ceil(span/.081),dt=span/count
+ for(let j=0;j<count&&!paused;j++){time+=dt;step(dt)}
+ render();hud();frameCount++;
  if(now-stamp>=1000){fps=round(frameCount*1000/(now-stamp));stamp=now;frameCount=0;
  if(adaptive&&now>lastRescale+1150){
  let next=fps<24?max(.38,quality*(fps<16?.71:.87)):fps>44&&quality<.96?min(1,quality+.055):quality;
@@ -743,8 +764,10 @@ let birds=Array.from({length:26},(_,i)=>({a:[-41,5,-87,0][i%4]+rnd()*10-5,b:[11,
 let visitors=Array.from({length:77},(_,i)=>[rnd(),rnd(),i%3?0:1,i%9]);
 function human(a,b,r,id,t,perform=-1){
  let dist=hypot(camX-a,camZ-b),coat=[teal,'#ad5438',black,'#9e834a','#395269','#975239','#7c2829','#2c5950','#52372d'][id];
+ let forward=(a-camX)*sy-(b-camZ)*cy
+ if(abs((a-camX)*cy+(b-camZ)*sy)>max(0,forward)*W/(2*F)+3+abs(sp)*5)return
  if(dist>(quality<.52?78:112)||((a-camX)*sy-(b-camZ)*cy)< -2)return;
- if(dist>(quality<.52?25+id*.5:40+id*.6)&&perform<0){
+ if(dist>(quality<.54?13+id*.5:30+id*.6)&&perform<0){
  let u=cy*.28,v=sy*.28;
  function cut(lo,hi,base,top,c){face([[a-u*base,lo,b-v*base],[a+u*base,lo,b+v*base],[a+u*top,hi,b+v*top],[a-u*top,hi,b-v*top]],c)}
  cut(.04,.59,.5,.53,black);cut(.42,1.32,1,.73,coat);cut(1.32,1.64,.5,.6,sand);cut(1.6,1.68,1.07,1.07,black);cut(1.67,1.8,.65,.52,black);return
@@ -794,6 +817,7 @@ function alive(){
  cone(a,v+.59,b,.088,.001,.21,warm,5);cone(a,v+.39,b,.001,.088,.2,bone,5)
  }
  for(let p of birds){
+ if(quality<.54&&hypot(camX-p.a,camZ-p.b)>24)continue
  if(hypot(camX-p.a,camZ-p.b)>55)continue;
  if(time-p.t>5&&hypot(x-p.a,z-p.b)<2.85){p.t=time;if(time>coo){chime(570,.29,.018);coo=time+.6}}
  let q=clamp((time-p.t)/4,0,1),f=sin(q*pi),a=p.a+f*5,b=p.b+f*3,h=f*3.8+.05;
@@ -1730,7 +1754,7 @@ $('shops').onclick=()=>inside?toSquare():satchel()
 $('book').onclick=()=>inside?churchInfo():journal()
 $('song').onclick=()=>inside?(choirBus?stopChoirs():sing()):tracks()
 $('music').onclick=()=>{if(inside){muteChurch();return}muted=!muted;music.muted=muted;if(muted)music.pause();else tune(track);musicState()}
-Promise.all([images(),decorate()]).then(()=>{square();surrounds();marketBuild();ready=true;$('direct').disabled=false;$('begin').disabled=false;$('loading').textContent=runData.last?'Continue playing':'Start playing'}).catch(err=>{console.error(err);$('loading').textContent='Reload';$('begin').disabled=false;$('begin').onclick=()=>location.reload()})
+Promise.all([images(),decorate()]).then(()=>{square();surrounds();marketBuild();bundle();ready=true;$('direct').disabled=false;$('begin').disabled=false;$('loading').textContent=runData.last?'Continue playing':'Start playing'}).catch(err=>{console.error(err);$('loading').textContent='Reload';$('begin').disabled=false;$('begin').onclick=()=>location.reload()})
 
 
 </script>
