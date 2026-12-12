@@ -311,7 +311,7 @@ function cloth(a,b,c,r,k,t,pace){
  limb(hip,knee,.136,.082,'#152b37');limb(knee,foot,.082,.045,bone);
  limb(foot,foot.map((a,i)=>mix(a,knee[i],.43)),.069,.093,'#502927');
  let toe=P(hx,.043+f*.17,-q*.35+f*.065-.078);
- box(...toe,.149*k,.11*k,.31*k,'#432628',r);box(toe[0],toe[1]-.016*k,toe[2],.157*k,.035*k,.32*k,black,r);
+ box(...toe,.149*k,.11*k,.31*k,living&&possessions.shoes?'#b47031':'#432628',r);box(toe[0],toe[1]-.016*k,toe[2],.157*k,.035*k,.32*k,black,r);
  let shoulder=U(j*.226,1.298,0),elbow=U(j*.3,1.03,q*.167),hand=U(j*.292,.817+abs(q)*.104,q*.29-.076);
  limb(shoulder,elbow,.112,.091,bone);limb(elbow,hand,.084,.06,'#facf92');
  oval(...hand,.069*k,.14*k,'#c97647',6)
@@ -323,6 +323,12 @@ function cloth(a,b,c,r,k,t,pace){
  ball(0,1.555,.015,.229,.259,'#362127',10);
  for(let j of [-1,1]){ball(j*.192,1.456,0,.05,.095,'#d48760');ball(j*.073,1.53,-.197,.016,.035,black);ball(j*.173,1.527,-.087,.064,.11,'#392027')}
  for(let i=-3;i<=3;i++)ball(.192*sin(i*.45),1.416+.046*cos(i*3),.154*cos(i*.45)+.034,.071,.194,i%2?'#512c26':'#382329',6);
+ if(living){
+ if(life.work?.id===1&&life.work.k)part(0,1,-.48,.78,.67,.58,'#ab572a')
+ if(life.rep)part(.27,.781,.071,.258,.253,.184,'#753320')
+ if(life.equipped){bar(U(-.33,.7,.44),U(.4,1.46,.28),.034,warm,6);if(life.equipped>1){ball(-.2,.86,.46,.19,.32,'#a04e20',8);ball(.02,1.09,.43,.14,.25,'#b86a2b',8)}}
+ if(!possessions.coat)return
+ }
  // Folded tricorn, bullion trim and a curved feather
  cone(...U(0,1.728,0),.245*k,.176*k,.186*k,black,11);
  for(let i=0;i<21;i++){
@@ -472,7 +478,7 @@ function effect(){
  fx.stroke()
  }
  if(scene===1){fx.fillStyle='#f9ffffd9';for(let i=0;i<200;i++){let u=((i*331.1+sin(time+i)*26-time*11-camYaw*185)%w+w)%w,v=(i*111.42+(23+i%49)*time)%h;fx.beginPath();fx.arc(u,v,.7+i%3,0,TAU);fx.fill()}}
- atmosphere(w,h);twilight(w,h);tideLight();dockSigns();goldTrail(w,h);let g=fx.createRadialGradient(w*.48,h*.39,min(h,w)*.23,w*.48,h*.43,h*.6+w*.315);g.addColorStop(0,'#44201200');g.addColorStop(1,'#05263872');fx.fillStyle=g;fx.fillRect(0,0,w,h);fx.restore()
+ atmosphere(w,h);twilight(w,h);tideLight();dockSigns();if(living)lifeSigns();goldTrail(w,h);let g=fx.createRadialGradient(w*.48,h*.39,min(h,w)*.23,w*.48,h*.43,h*.6+w*.315);g.addColorStop(0,'#44201200');g.addColorStop(1,'#05263872');fx.fillStyle=g;fx.fillRect(0,0,w,h);fx.restore()
 }
 let reflectWorld=[],cacheKey='',cacheZ,cacheColor;
 function render(){if(inside)return insideFrame();
@@ -490,8 +496,12 @@ function render(){if(inside)return insideFrame();
 let keys=new Set(),stick=[0,0],drag=null,route=null,paused=false,changeTime=0;
 function hint(msg,l=3){$('notice').textContent=msg;$('notice').style.opacity=1;toastAt=time+l}
 function clearInput(){keys.clear();stick=[0,0];drag=null;$('stick').firstChild.style.transform=''}
-function dismiss(){if(typeof window!=="undefined")window.speechSynthesis?.cancel();paused=false;$('shade').hidden=true;clearInput();$('card').innerHTML='';stamp=lastUpdate=performance.now();frameCount=0}
+function dismiss(){
+ recital=null;
+if(typeof window!=="undefined")window.speechSynthesis?.cancel();paused=false;$('shade').hidden=true;clearInput();$('card').innerHTML='';stamp=lastUpdate=performance.now();frameCount=0}
 function modal(title,html,buttons,back='Resume',fn=dismiss){
+ recital=null;
+
  if(typeof window!=='undefined')window.speechSynthesis?.cancel();
  paused=true;clearInput();let c=$('card');$('shade').hidden=false;
  c.innerHTML='<div class="label">Venezia &nbsp;·&nbsp; 1725</div><h2>'+title+'</h2>'+html;
@@ -511,7 +521,7 @@ function enter(){
  try{if(!ac)ac=new (window.AudioContext||window.webkitAudioContext)();ac.resume()}catch{}
  mode='walk';jumpTo(0);intro=skipFilm?-1:0;tune(track);$('cover').style.opacity=0;$('hud').hidden=false;
  setTimeout(()=>{if(mode==='walk')$('cover').hidden=true},650);startAt=time;stamp=performance.now();frameCount=0;lastUpdate=stamp;
- $('guide').textContent=matchMedia('(pointer:coarse)').matches?'Left stick to walk  ·  Swipe to look':'W A S D   Walk    ·    Drag to look    ·    Shift   Run    ·    Q   Clue';
+ $('guide').textContent=matchMedia('(pointer:coarse)').matches?'Left stick to walk  ·  Swipe to look':'W A S D   Walk    ·    Drag to look    ·    Shift   Run    ·    Q   Menu';
  $('guide').style.opacity=1;
  cycle=requestAnimationFrame(run)
 }
@@ -524,6 +534,7 @@ function update(dt){
  if(hypot(a-x,b-z)<.48){route++;if(route===stroll.length){route=null;hint('Welcome to San Marco')}}
  }
  let power=hypot(dx,dz),desired=min(1,power)*(route!==null?2.9:(keys.has('shift')||hypot(...stick)>.84&&afterDark())?6.55:3.89)*(watch.boost>0?1.55:1);
+ if(living){if(possessions.shoes)desired*=1.18;if(!life.food)desired=min(desired,3.6);if(life.work?.id===1&&life.work.k)desired*=.79}
  if(wetFeet())desired=wading()?min(2.62,desired*.66):desired*.83;
  if(power>.04){let a=Math.atan2(dx,-dz);heading+=Math.atan2(sin(a-heading),cos(a-heading))*min(1,dt*15)}
  speed+=min(1,dt*13)*(desired-speed);let da=power>.03?dx/power:sin(heading),db=power>.03?dz/power:-cos(heading);
@@ -566,6 +577,7 @@ $('compass').onclick=()=>{route=null;yaw=0;pitch=-.16;hint('North')};
 $('shade').onclick=e=>{if(e.target===$('shade'))dismiss()};
 addEventListener('keydown',e=>{
  let k=e.key.toLowerCase();
+ if(paused&&recital&&/^[1-5]$/.test(k)){e.preventDefault();if(!e.repeat)recital(+k);return}
  if(paused&&$('beat')&&/^[1234]$/.test(k)&&!e.repeat){$('card').querySelectorAll('.list button')[+k-1]?.click();return}
  if(mode==='walk'&&!paused&&intro>=0){skip();return}if(k==='escape'){if(paused)dismiss();else if(postcard)toggleHud();else if(mode==='walk')inside?churchInfo():menu();return}
  if(mode!=='walk'||paused)return;
@@ -820,8 +832,8 @@ function alive(){
  list=dynamic=[];
  if(!hideHero&&intro<0&&!overlook&&!seated)cloth(x,y,z,heading,1,walkPhase,moving);
  for(let i=0;i<artists.length;i++){let [a,b]=artists[i];human(a,b,Math.atan2(x-a,b-z),[4,6,3,7][i],0,i)}
- showTown();props();nightActors();tideProps();
- for(let i=0;i<prizes.length;i++){
+ showTown();props();if(living)lifeActors();nightActors();tideProps();
+ for(let i=0;!living&&i<prizes.length;i++){
  let [a,b]=prizes[i];if(collected.has(i)||hypot(a-camX,b-camZ)>95)continue;
  let v=1+.15*sin(time*2+i);
  if(i%2===0){let dx=cos(time*2)*.05,dz=sin(time*2)*.05;bar([a-dx,v,b-dz],[a+dx,v,b+dz],.29,warm,10)}
@@ -858,7 +870,8 @@ const views=[['Piazzetta',0,124,0],['Basilica',-46,5,1.628],['Clock tower',-6,4,
 const stroll=[[0,98],[-8,84],[0,57],[1,18],[5,8],[-54,-18],[-93,16],[-134,17],[-99,23],[-35,20],[-1,17],[2,61],[2,121]];
 const skies=['Golden hour','Snowfall','Night','Summer rain','Dawn','Afternoon','Fog'];
 const demoID=typeof location!=='undefined'&&new URLSearchParams(location.search).get('preview'),portPreview=demoID==='rialto',preview=portPreview||demoID==='art'
-const voiceKey=portPreview?'venice-rialto-voices':preview?'venice-art-voices':'living-voices-1'
+const living=!preview&&!(typeof location!=='undefined'&&new URLSearchParams(location.search).get('classic')==='1')
+const voiceKey=living?'life-voices-1':portPreview?'venice-rialto-voices':preview?'venice-art-voices':'living-voices-1'
 const heard=new Set(),collected=new Set();
 function restore(){
  try{let p=JSON.parse(localStorage.getItem(voiceKey));p.h.forEach(i=>heard.add(i));p.c.forEach(i=>collected.add(i))}catch{}
@@ -871,6 +884,8 @@ function lightMenu(){
 }
 function skip(){startWalk()}
 function optionsHere(){
+ if(living&&freeNow()){let opt=liveAction();if(opt)return opt}
+
  if(west)return shipAction()||artAction()
  if(inside)return z>26.3&&abs(x)<3.4?['Exit to Piazza',toSquare]:['Look up',liftEyes]
  if(intro<0&&!overlook&&!seated&&x>14&&abs(z)<6.2)return ['Enter Basilica',enterBasilica]
@@ -895,7 +910,7 @@ function step(dt){tickCycle(dt);if(paused)return;if(inside)return insideStep(dt)
  intro+=dt;hideHero=true;
  if(intro<8.5){
  let f=intro/8.5;camYaw=.024*sin(f*pi);camera(0,1.17+.064*sin(time*2),mix(186,137,f),camYaw,.078)
- }else if(intro<19){
+ }else if(living){startWalk()}else if(intro<19){
  let f=(intro-8.5)/10.5;camYaw=.12*sin(f*pi);camera(0,1.91+.026*sin(time*9),mix(131,17,f),camYaw,.079)
  }else if(intro<24){
  let f=(intro-19)/5;camYaw=-1.53*sin(f*pi*.5);camera(-2*f,2.18,17,camYaw,.025)
@@ -909,7 +924,7 @@ function step(dt){tickCycle(dt);if(paused)return;if(inside)return insideStep(dt)
  else camera(x,1.27,z,yaw,pitch)
  }else{
  update(dt);look();questTick(dt);
- for(let i=0;i<prizes.length;i++){let [a,b,n]=prizes[i];if(!collected.has(i)&&hypot(a-x,b-z)<2.2){collected.add(i);ledger.cash+=2;keep();save();chime(820,.55,.05);chime(1230,.62,.045,.12);hint(n+' · +2 soldi · '+collected.size+' / 6')}}
+ for(let i=0;!living&&i<prizes.length;i++){let [a,b,n]=prizes[i];if(!collected.has(i)&&hypot(a-x,b-z)<2.2){collected.add(i);ledger.cash+=2;keep();save();chime(820,.55,.05);chime(1230,.62,.045,.12);hint(n+' · +2 soldi · '+collected.size+' / 6')}}
  }
  ambient()
 }
@@ -918,10 +933,11 @@ function hud(){nightHud();$('hud').classList.toggle('out',!inside);
  if(inside)return insideHud()
  $('quest').hidden=intro>=0||seated||overlook
  let label=(activePort()?'III · '+(cargo.n<10?(cargo.n+1)+'/10　':''):gig()?(runData.n+1)+'/10　':west&&artJob()?'II · '+(caseFile.step+1)+'/10　':'II　')+instruction()
+ if(living)label=liveLabel()
  if(afloat&&afloat.auto&&nearWaterDock()===afloat.dest)label='Arrived · Step off'
  if(tracking)label='Shelter · '+nearestHaven()[2];else if(racing!==null)label+=' · '+max(0,24-floor(time-racing))+'s'
  if($('quest').textContent!==label)$('quest').textContent=label
- $('shops').textContent='◆ '+purse()+'　Bag'
+ $('shops').textContent='◆ '+purse()+(living?' · ★ '+life.rep+' · Bag':'　Bag')
  $('shops').hidden=intro>=0||overlook
  $('song').hidden=true;$('book').hidden=true
  let a=optionsHere(),action=$('action');action.hidden=!a
@@ -1045,11 +1061,11 @@ const folk=[
 
 ]
 
-const mainKey=portPreview?'venice-rialto-demo':preview?'venice-art-demo':'living1725-1'
-const ledger={cash:30,bag:{},met:{},gifts:{},orders:{},score:0,mask:'',jobs:{},tips:0}
+const mainKey=living?'life-1725-v1':portPreview?'venice-rialto-demo':preview?'venice-art-demo':'living1725-1'
+const ledger={cash:living?0:30,bag:{},met:{},gifts:{},orders:{},score:0,mask:'',jobs:{},tips:0}
 try{Object.assign(ledger,JSON.parse(localStorage.getItem(mainKey)||'{}'))}catch{}
 const keep=()=>{try{localStorage.setItem(mainKey,JSON.stringify(ledger))}catch{}}
-if(!ledger.welcome){ledger.cash=Math.max(30,Number(ledger.cash)||0);ledger.welcome=true;keep()}
+if(!ledger.welcome){ledger.cash=Math.max(living?0:30,Number(ledger.cash)||0);ledger.welcome=true;keep()}
 const goods=shops.flatMap((s,i)=>s.goods.map(([it,en,c])=>({it,en,c:+c,i})))
 const item=n=>goods.find(g=>g.it===n),edible=g=>(g.i<=2||g.i>=8)&&g.it!=='Pesce'
 let diners=null,delivery=null,people=[],nextRumor=16,rumor=0,meet=null
@@ -1163,9 +1179,12 @@ const runData=ledger.piazza||(ledger.piazza={n:0,k:0,earned:0,bonus:0})
 let racing=null,showing=false,escapePhase=0,fly=[],path=[],routeKey='',routeTime=0,seqKey=0,celebrate=0,checkpoint=null
 for(let j=0;j<24;j++){let [a,b]=gigs[0][3][floor(j/8)];birds[j]={a:a+1.9*cos(j*2.4),b:b+1.5*sin(j*2.4),t:-10}}
 if(preview&&runData.n<10){Object.assign(runData,{n:10,k:0,last:[-14,18,0]});ledger.cash=64}
+if(living)runData.n=10
 const gig=()=>gigs[runData.n]
-const goal=()=>!gig()?artGoal():runData.n===5?[-114+14*cos(escapePhase),12+7*sin(escapePhase*2)]:gig()?.[3][runData.k]
+const goal=()=>living?liveTarget():!gig()?artGoal():runData.n===5?[-114+14*cos(escapePhase),12+7*sin(escapePhase*2)]:gig()?.[3][runData.k]
 function instruction(){
+ if(living)return liveLabel()
+
  let g=gig(),{n,k}=runData
  if(!g&&west&&(activePort()||afloat||toDock>=0))return portLabel()
  if(!g)return west?(artJob()?.[2]||'Return to San Marco')+(paperStart!==null&&caseFile.step<5?' · '+max(0,25-floor(time-paperStart))+'s':''):'Walk to the clock tower'
@@ -1177,10 +1196,14 @@ function startWalk(){
  if(!gig()&&caseFile.away)return enterStreet(true,true)
  weather();if(afterDark()){sendMasks();grace=time+5}
  intro=-1;startAt=time;jumpTo(0);x=-2;z=17;yaw=heading=-1.53;pitch=-.16
+ if(living){x=0;z=108;yaw=heading=0;pitch=-.14}
  if(runData.last&&open(...runData.last)){[x,z,yaw]=runData.last;heading=yaw}
- look();hint(afterDark()?'Night · Tap your hearts to find shelter':!runData.n?'Clear the stage! Follow the gold trail.':instruction(),2.8)
+ look();if(living){liveSave();hint(life.rep||life.work?liveLabel():'Hungry · Walk to Pietro for work · Q for My Venice',5);return}
+ hint(afterDark()?'Night · Tap your hearts to find shelter':!runData.n?'Clear the stage! Follow the gold trail.':instruction(),2.8)
 }
 function questButton(){
+ if(living)return lifeBook()
+
  if(tracking){tracking=false;routeKey='';directions(true);return}
  if(afloat)return boatGuide()
  if(toDock>=0)return routeMode(-1)
@@ -1189,6 +1212,8 @@ function questButton(){
 }
 $('quest').onclick=questButton
 function journal(){
+ if(living)return lifeBook()
+
  if(west)return artNotes()
  modal(gig()?'The show must go on':'Star of San Marco','<small>'+runData.n+' / 10 finished　◆　'+runData.earned+' soldi earned</small><div class="roll">'+gigs.map((g,i)=>'<div class="'+(runData.n===i?'current':'')+'">'+(runData.n>i?'✓':i+1)+'　'+g[0]+'</div>').join('')+'</div>',gig()?[['Current quest',questButton]]:[['The Stolen Red',artNotes],['Play again',replay]])
 }
@@ -1196,10 +1221,14 @@ function replay(){
  modal('Another round?','<p>Restart the ten quests here. Keep your money and purchases.</p>',[['Start again',()=>{Object.assign(runData,{n:0,k:0,earned:0,bonus:0,last:null});escapePhase=0;racing=null;routeKey='';keep();dismiss();hint('Follow the gold trail')}]],'Keep exploring')
 }
 function menu(){
+ if(living)return modal('Venice · 1725','<small>'+hungerLine()+'</small><p>Walk with WASD or arrows. Drag to look. Shift to run. E to interact. Q opens My Venice.</p>',[['My Venice',lifeBook],['Map',map],['Hearts & tides',nightHelp],['Bag',satchel],['Sound',tracks],['Camera',lenses],['Weather',lightMenu],['Performance',performanceMenu],['History',west?marketReady()?cargoHistory:artHistory:historyCard]])
+
  if(west)return modal(artDistrict(),'<small>'+(marketReady()?'III　·　The Amsterdam Shipment':'II　·　The Stolen Red')+'　◆　'+purse()+'</small>',[['Case notes',artNotes],['Map',artMap],['Hearts & tides',nightHelp],['Satchel',satchel],['Sound',tracks],['Camera',lenses],['Performance',performanceMenu],['History',marketReady()?cargoHistory:artHistory],...travelChoices()])
  modal('San Marco','<small>'+purse()+'　·　'+runData.n+' / 10</small>',[['Hearts & tides',nightHelp],['Quest log',journal],['Satchel',satchel],['How to play',help],['Sound',tracks],['Camera',lenses],['Weather',lightMenu],['Performance',performanceMenu],['History',historyCard]])
 }
 function help(){
+ if(living)return modal('A life in Venice','<p>Thirteen years old. No coins, no bed. Pietro needs help at the quay. Lucia can teach you a tune. How will you earn your first supper?</p><small>WASD or arrows to walk · Drag to look · Shift to run · E to interact · Q for My Venice · B for your bag · M for map</small>',[],'Got it')
+
  modal('Make the show happen','<p>Walk through the gold trail. If you see an arrow, turn that way. Walk up to someone and press E or tap the prompt.</p><small>WASD or arrows to walk · Shift to run · Drag to look<br>Touch the left stick to walk and swipe to turn.<br>Q for a clue · M for the map · B for your bag · N for hearts</small>',[],'Got it')
 }
 function map(){
@@ -1213,13 +1242,13 @@ let tilesOpen,flow=new Int32Array(gridSize),fifo=new Int32Array(gridSize)
 function ensureTiles(){
  if(!tilesOpen){
  tilesOpen=new Uint8Array(gridSize)
- for(let j=0;j<gridSize;j++){let [a,b]=coords(j);if(open(a,b))tilesOpen[j]=1}
+ for(let j=0;j<gridSize;j++){let [a,b]=coords(j);if(open(a,b)&&(!living||west||b<42||a> -23||[.44,-.44].every(q=>open(a+q,b)&&open(a,b+q))))tilesOpen[j]=1}
  }
 }
 function directions(force=false){
  if(afloat){path=[[x,z],waterTarget()];return}
  let t=tracking?nearestHaven():goal()
- if(!t){path=[];return}
+ if(!t){path=[];routeKey='';return}
  let id=cell(...t)
  if(!force&&time<routeTime&&routeKey===id)return
  routeTime=time+.32
@@ -1243,6 +1272,8 @@ function directions(force=false){
  path.push(t)
 }
 function goldTrail(w,h){
+ if(living&&!tracking&&!goal())return
+
  if(postcard||intro>=0||overlook||seated||inside)return
  let t=tracking?nearestHaven():goal(),d=hypot(x-t[0],z-t[1]),aim=path[min(path.length-1,5)]||t
  fx.save()
@@ -1372,6 +1403,8 @@ function applause(){
  v.gain.setValueAtTime(.22*fxVol,ac.currentTime);v.gain.exponentialRampToValueAtTime(.001,ac.currentTime+2.5);src.start()
 }
 function curtain(){
+ if(living){applause();showing=false;endShown=true;return modal('From the quay to the Campanile','<p>Across the square, Pietro waves his floury cap. Lucia lifts her bow. A thousand hands answer your last note.</p><small>'+life.shows+' performances · '+purse()+' · ★ '+life.rep+'</small>',[['Encore',()=>{showing=true;tower()}]],'Back to Venice',descend)}
+
  applause()
  endShown=true;showing=false;progress()
  modal('Star of San Marco','<small>◆　10 / 10　◆</small><p>The bells fall silent. Then every balcony erupts in applause.</p><p>Elena slips you a note. “Someone asked about you. Ever heard of Vivaldi? Find Bianca beyond the clock tower. She has a room for rent.”</p><small>You earned '+runData.earned+' soldi.　Purse · '+purse()+'</small>',[['Encore',()=>{showing=true;tower()}]],'Chapter II · The Stolen Red',()=>{descend();yaw=heading=0;directions(true);artNotes()})
@@ -1386,8 +1419,10 @@ function icon(i){
  return '<svg width="58" height="58" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="31" fill="'+(trim[i]||'#275453')+'" stroke="#deb77b"/><path d="'+shapes[i]+'" stroke="#ffde93" fill="none" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg>'
 }
 function shop(i,msg=''){
+ if(living&&i===6)return musicStore()
+
  let g=specialty(i)
- modal(shops[i].name,icon(i)+'<p>'+g.it+' · '+g.en+'</p><small>'+foodEffect(g)+'</small><small>◆ '+purse()+'</small>',[['Buy · '+g.c+(g.c===1?' soldo':' soldi'),()=>buy(g)],['Talk to '+folk[i][0],()=>talk(i)]],'Leave')
+ modal(shops[i].name,icon(i)+'<p>'+g.it+' · '+g.en+'</p><small>'+foodEffect(g)+'</small><small>◆ '+purse()+'</small>',[['Buy · '+g.c+(g.c===1?' soldo':' soldi'),()=>buy(g)],['Talk to '+folk[i][0],()=>talk(i)],...liveShopButtons(i)],'Leave')
 }
 function buy(g){
  if(ledger.cash<g.c){modal('A few soldi short','<p>'+purse()+'</p>',[],'Back',()=>shop(g.i));return}
@@ -1434,7 +1469,7 @@ function leaveSeat(){
 }
 function satchel(){
  let entries=Object.keys(ledger.bag).filter(item)
- modal('Your bag','<small>◆ '+purse()+(cargo.coins?'　·　'+cargo.coins+' zecchini':'')+'</small>'+(caseFile.step?'<small>⚿　Casa della Luna · Room key'+(caseFile.step===10?'<br>Sealed letter for Antonio Vivaldi':'')+'</small>':'')+'<p>'+(entries.length?'Tap an item to use it.':'Empty for now. Look for shops under the arches.')+'</p>',entries.map(n=>[n+' × '+ledger.bag[n],()=>useGood(item(n))]))
+ modal('Your bag',(living?'<small>'+instruments[life.equipped]+' · '+round(life.food)+'% full · '+Object.keys(possessions).join(' · ')+'</small>':'')+'<small>◆ '+purse()+(cargo.coins?'　·　'+cargo.coins+' zecchini':'')+'</small>'+(caseFile.step?'<small>⚿　Casa della Luna · Room key'+(caseFile.step===10?'<br>Sealed letter for Antonio Vivaldi':'')+'</small>':'')+'<p>'+(entries.length?'Tap an item to use it.':'Empty for now. Look for shops under the arches.')+'</p>',entries.map(n=>[n+' × '+ledger.bag[n],()=>useGood(item(n))]))
 }
 function useGood(g){
  if(!ledger.bag[g.it])return satchel()
@@ -1460,6 +1495,8 @@ const answers={
 
 }
 function reply(i,q){
+ if(living&&/work|earn|job|help|money|soldi/.test(q))return life.work?'Still working for '+workNow()[0]+'? Open My Venice and follow the job.':'Pietro needs hands on the quay. Lucia pays for help with the crowd. Check Find work in My Venice.'
+
  let f=folk[i],a=answers[i]||[f[2],f[3],f[4]]
  if(/vivaldi|red priest|antonio/.test(q))return a[2]
  if(/bored|free time|for fun|pastime|hobby/.test(q))return a[1]
@@ -1956,7 +1993,7 @@ function floodPlane(){
  }
 }
 
-const watch=ledger.evening||(ledger.evening={clock:300,hp:5,found:0,nights:0,boost:0})
+const watch=ledger.evening||(ledger.evening={clock:living?100:300,hp:5,found:0,nights:0,boost:0})
 const refuges=[[17,0,'Basilica'],[shops[0].a,46.75,'Coffeehouse'],[shops[1].a,46.75,'Osteria'],[-14,23.5,'Bell tower']]
 const glints=[[-134,4],[-84,22],[-49,-15],[-3,13],[8,76]]
 const patrols=[[-120,20],[-91,6],[-51,27],[-28,-9],[4,14],[-8,56],[8,100]]
@@ -2017,7 +2054,7 @@ function nightHud(){
  if(highTide())mode='warn'
  }
  if(watch.boost>0&&!place)text+=' ⚡'+Math.ceil(watch.boost)+'s'
- let label='♥'.repeat(watch.hp)+'♡'.repeat(5-watch.hp)+(text?'  '+text:'')
+ let label='♥'.repeat(watch.hp)+'♡'.repeat(5-watch.hp)+(text?'  '+text:'')+(living?'  🍞 '+Math.ceil(life.food)+'%':'')
  if(label!==box.textContent){box.textContent=label;box.className='ticket '+mode}
 }
 function nightHelp(){
@@ -2031,6 +2068,8 @@ function nightHelp(){
 }
 $('vital').onclick=nightHelp
 function resetDay(lost=false){
+ if(living){life.day++;life.ready={}}
+
  masks.length=0;watch.clock=0;watch.found=0;watch.nights++;daylight=null
  tracking=false;routeKey='';chased=0;scare=grace=0;weather()
  if(lost){
@@ -2049,6 +2088,7 @@ function markNight(){
 }
 function tickCycle(dt){
  if(intro>=0)return
+ if(living)lifeTick(dt);if(paused)return
  tideTick(dt);if(paused)return
  let before=watch.clock;watch.clock+=dt
  watch.boost=max(0,watch.boost-dt)
@@ -2059,7 +2099,7 @@ function tickCycle(dt){
  if(!inside&&!showing){hint('30 seconds to nightfall · Blue lights mean safety',5);for(let i=0;i<3;i++)chime(220,2.7,.15,i*1.1)}
  }
  if(before<480&&afterDark())markNight()
- if(time>=saveClock){if(west&&!afloat)caseFile.pos=[x,z,yaw];saveClock=time+5;keep()}
+ if(time>=saveClock){if(living)liveSave();if(west&&!afloat)caseFile.pos=[x,z,yaw];saveClock=time+5;keep()}
  let refuge=whereSafe()
  if(refuge){
  if(refuge!==lastCover){repair=0;tracking=false;routeKey='';if(!showing&&!inside&&(flooding()||afterDark()||watch.hp<5))hint('Safe · Rest here to heal',2.5)}
@@ -2186,9 +2226,13 @@ function moonMap(){
  return marks
 }
 function foodEffect(g){
+ if(living&&edible(g))return '+'+foodGain(g)+'% food · '+(g.it==='Cioccolata'?'Speed boost':g.i===1?'3 hearts':'1 heart')
+
  return g.it==='Cioccolata'?'Speed boost · 20 seconds':edible(g)?'Restores '+(g.i===1?'3 hearts':'1 heart'):''
 }
 function eat(g){
+ if(living)life.food=min(100,life.food+foodGain(g))
+
  if(g.it==='Cioccolata'){watch.boost=20;keep();return 'Speed boost · 20 seconds'}
  let h=watch.hp;watch.hp=min(5,h+(g.i===1?3:1));keep()
  return h===watch.hp?'Full health':'+'+(watch.hp-h)+' ♥'
@@ -2274,7 +2318,7 @@ function artBuild(){
  wall(43,78.06,61,78.06,5.13,14,walls[4]);wall(42.92,64,42.92,78,5.13,14,walls[5])
  for(let u=44;u<61;u+=2)box(u,4.65,71,.18,.32,14,timber)
  box(51.9,.008,71,17.6,.02,13.9,'#a16941')
- for(let j=0;j<5;j++)box(49,.04+j*.006,72,5.2-j*.32,.005,7-j*.32,[warm,rose,sand,teal,'#772936'][j])
+ if(!living||possessions.rug)for(let j=0;j<5;j++)box(49,.04+j*.006,72,5.2-j*.32,.005,7-j*.32,[warm,rose,sand,teal,'#772936'][j])
  block(57,68,3,5,.63);box(57,.64,68,3,.23,5,ivory);box(57,.88,68.8,3,.08,3.4,teal);box(57,.88,66.3,2.4,.25,1,ivory)
  block(47,66,4,1.6,1);box(47,1.02,66,1,.05,1,ivory,.26)
  for(let z0 of [67,72,75]){box(43.21,1.25,z0,.04,2.32,1.9,'#f7c47a');box(43.26,1.22,z0,.08,2.4,.09,timber);box(43.26,2.4,z0,.08,.08,2,timber)}
@@ -2488,13 +2532,14 @@ function enterStreet(out,resume=false){
  ;[x,z,yaw]=p;heading=yaw;y=groundY(x,z);pitch=-.13;moving=speed=0;route=null;overlook=seated=false;intro=-1;startAt=time
  if(out)caseFile.pos=p;else runData.last=p
  dismiss();weather();look();directions(true);keep()
+ if(living)return hint(life.nav!==null?liveLabel():out?'Mercerie · Rooms ahead, Rialto beyond':'Back in San Marco',3)
  hint(out?marketReady()?'Chapter III · The Amsterdam Shipment':'Chapter II　·　The Stolen Red':'Back in San Marco',3)
 }
 function artCast(){
  list=dynamic=[]
  if(!hideHero&&!afloat)cloth(x,y,z,heading,1,walkPhase,moving)
  for(let [a,b,i]of [[51,81,3],[50-visitorWalk,68+visitorWalk*2.1,4],[-29,2.8,5],[-83,53,6],[-120,19,2],[-18,34,0],[-13,2,1],[-64,42,7]]){
- if(i===4&&(!caseFile.step||caseFile.step===10))continue
+ if(i===4&&(living&&!artKnown()||!caseFile.step||caseFile.step===10))continue
  human(a,b,Math.atan2(x-a,b-z),i,i===4&&visitorWalk>0&&visitorWalk<1?time*6:0)
  }
  for(let i=0;i<21;i++){
@@ -2503,15 +2548,18 @@ function artCast(){
  human(a+dx*sin(t)+i%3,b+dz*sin(t)+i%4,Math.atan2(dx*cos(t),-dz*cos(t)),i%9,time*6+i)
  }
  for(let [a,b]of [[18,-3],[-46,12]])if(hypot(x-a,z-b)<85)boat(a,b+5*sin(time*.15+a),0,false)
+ if(living)lifeActors()
  canalActors()
  if(caseFile.step>=2&&caseFile.step<=4){
- let [a,b]=artGoal(),v=artFloor(a,b)+1.27+.24*sin(time*3)
+ let [a,b]=streetTarget(),v=artFloor(a,b)+1.27+.24*sin(time*3)
  box(a,v,b,.78,.59,.06,'#f03822',time*2);box(a,v+.14,b,.8,.08,.09,bone,time*2)
  }
  if(caseFile.step===10){wall(51,64.72,53,64.72,.8,4.6,artPrint)}
  nightActors();tideProps()
 }
 function artNext(prize=0){
+ if(living){life.nav='story';if(prize){life.rep++;life.friends.Marcello=1}}
+
  caseFile.step++;if(caseFile.step===1){refuges[0]=artCity.refuges[0]=westHavens[0]}caseFile.paid+=prize;ledger.cash+=prize;routeKey='';tracking=false
  if(west&&!afloat)caseFile.pos=[x,z,yaw]
  keep();dismiss();directions(true)
@@ -2523,7 +2571,7 @@ function artTick(dt){
  if(caseFile.step===1&&z<78&&x>43)visitorWalk=min(1,visitorWalk+dt*.65)
  
  if(caseFile.step>=2&&caseFile.step<=4){
- let [a,b]=artGoal()
+ let [a,b]=streetTarget()
  if(hypot(a-x,b-z)<2.55){
  if(caseFile.step===2)paperStart=time
  let last=caseFile.step===4,bonus=last&&paperStart!==null&&time-paperStart<=25
@@ -2548,6 +2596,8 @@ function artAction(){
  return null
 }
 function room(){
+ if(living)return myRoom()
+
  modal('Your room','<small>Casa della Luna　·　Key paid in full</small><p>Rest here to recover all five hearts. Your progress saves as you walk.</p>'+(caseFile.step===10?'<p>A framed print hangs above your desk. Under it lies a sealed letter for Antonio Vivaldi.</p>':''),[['Rest',()=>{watch.hp=5;keep();dismiss();hint('Five hearts restored')}],['Case notes',artNotes]])
 }
 function rentSong(){
@@ -2584,6 +2634,8 @@ function finishCase(report){
  modal('The Stolen Red','<small>CHAPTER II　◆　CASE CLOSED</small><p>“I was the buyer,” says Marcello. “I nearly paid a fortune. You saved my purse and Caterina’s name.”</p><p>'+(report?'The copyist prints your warning. No one buys the fake.':'Caterina signs both studies and hangs them side by side.')+'</p><p>A violin sounds in the street. A letter slides under your door. <em>For Don Antonio Vivaldi. Deliver by hand.</em> When you look outside, the musician is gone.</p><small>+'+(report?30:25)+' soldi　·　Framed print unlocked in your room</small>',[['View the print',()=>gallery(false)]],'Chapter III · Wake at dawn',()=>{watch.clock=0;masks.length=0;chased=0;weather();keep();dismiss();yaw=heading=pi;look();chime(165,.17,.17);chime(165,.17,.17,.26);hint('A knock! Speak to Luca in the green coat.',4)})
 }
 function artTalk(){
+ if(living){if(!caseFile.step)return bianca();if(!artKnown())return myRoom();life.nav='story'}
+
  switch(caseFile.step){
  case 0:return modal('Casa della Luna','<small>BIANCA　·　'+purse()+'</small><p>“I heard you play in the Piazza! Forty soldi gets you a bed, a key and a desk. A man in a blue coat has been asking for you.”</p>',ledger.cash<40?[['Play for rent',rentSong]]:[['Rent · 40 soldi',()=>{if(ledger.cash>=40){ledger.cash-=40;tilesOpen=null;artNext();hint('Room key! Walk through the open door.',4)}}]])
  case 1:return modal('The man in blue','<small>MARCELLO　·　ART COLLECTOR</small><p>“Somebody is selling a fake Titian. The courier tore up my only lead and ran for Rialto. See that red paper in the street? Catch it!”</p>',[['Take the job',()=>artNext()]])
@@ -2604,7 +2656,7 @@ function artHistory(){
 }
 function artMap(){
  directions(true)
- let t=tracking?nearestHaven():artGoal()
+ let t=tracking?nearestHaven():living?liveTarget()||[x,z]:artGoal()
  modal('Across Venice','<svg viewBox="-152 -16 220 143" style="width:100%;max-height:46vh" role="img" aria-label="Walking route across three bridges"><rect x="-152" y="-16" width="220" height="143" fill="#145060"/>'+banks.map(([l,v,r,b])=>'<rect x="'+l+'" y="'+v+'" width="'+(r-l)+'" height="'+(b-v)+'" fill="#ebcf99"/>').join('')+bridges.map(([l,r,v,w])=>'<rect x="'+l+'" y="'+(v-w)+'" width="'+(r-l)+'" height="'+2*w+'" fill="#fff1ca"/>').join('')+'<polyline points="'+path.map(p=>p.join(',')).join(' ')+'" fill="none" stroke="#b85a26" stroke-width="1.5"/>'+moonMap()+docks.map(([a,b])=>'<text x="'+a+'" y="'+(b+2)+'" font-size="9" fill="#fefefe" stroke="#153d46" stroke-width=".5" text-anchor="middle">⚓</text>').join('')+'<g font-size="6" font-weight="bold" fill="#322933" text-anchor="middle"><text x="-22" y="56">FISH</text><text x="-22" y="85">CARGO</text><text x="-126" y="41">FRARI</text><text x="-76" y="34">SAN POLO</text><text x="14" y="14">RIALTO</text><text x="46" y="91" transform="rotate(-90 46 91)">MERCERIE</text></g><circle cx="'+t[0]+'" cy="'+t[1]+'" r="4" fill="#ffbf32" stroke="#623723"/><circle cx="'+x+'" cy="'+z+'" r="3.4" fill="#d72818" stroke="white"/></svg><small>Red · You　 Gold · Goal　 Blue · Shelter　 ⚓ · Gondola</small>',travelChoices(),'Resume')
 }
 
@@ -2635,6 +2687,7 @@ const trade=[
 function streetTarget(){
  if(!marketReady())return artJob()?.slice(0,2)||returnGate
  if(cargo.n===1)return [-22+8*cos(runnerTime),55+3.2*sin(runnerTime)]
+ if(living&&cargo.n===4)return [-17,62]
  if(cargo.n===4)return footRun[cargo.part]
  if(cargo.n===8)return folios[cargo.part]
  return trade[cargo.n]?.slice(0,2)||returnGate
@@ -2649,7 +2702,7 @@ function portLabel(){
  if(toDock>=0)return 'Board at '+docks[toDock][2]
  let job=trade[cargo.n]
  if(!job)return 'Shipment delivered · Explore'
- return job[2]+(cargo.n===8?' · '+cargo.part+'/4':cargo.n===4?' · '+cargo.part+'/3':cargo.n===7?' · '+max(0,Math.ceil(16-cargo.water))+'s':'')
+ return job[2]+(cargo.n===8?' · '+cargo.part+'/4':cargo.n===4&&!living?' · '+cargo.part+'/3':cargo.n===7?' · '+max(0,Math.ceil(16-cargo.water))+'s':'')
 }
 function findDock(){
  let choice=-1,dist=4
@@ -2677,19 +2730,22 @@ function portSave(){
  keep()
 }
 function shipNext(msg){
+ if(living){life.nav=cargo.n===9?null:'story';if(cargo.n===9){life.rep+=4;life.friends.Luca=1}}
+
  cargo.n++;cargo.part=0;cargo.alert=0;cargo.water=0;carrierTime=time;toDock=-1;tracking=false;routeKey=''
  portSave();dismiss();directions(true);[392,587,784].forEach((f,i)=>chime(f,.44,.09,i*.13))
  hint(msg||portLabel(),4)
 }
 function atPier(i){
  let rows=[]
- if(activePort()&&cargo.n===4&&i===2)rows.push(['Race through rings',()=>embark(i,1,true)])
+ if(!living&&activePort()&&cargo.n===4&&i===2)rows.push(['Race through rings',()=>embark(i,1,true)])
  let preferred=activePort()&&cargo.n===1?1:streetTarget()[0]>26?0:streetTarget()[1]>43?1:2
  for(let d of [0,1,2].sort((a,b)=>+(b===preferred)-+(a===preferred)))if(d!==i)rows.push([docks[d][2],()=>embark(i,d,false)])
- modal('Gondola','<small>'+docks[i][2]+'　·　Free passage</small><p>Choose your landing. The gondolier starts rowing. Steer with the movement keys or joystick. Press E at the landing to step off.</p>',rows,'Stay ashore')
+ modal('Gondola','<small>'+docks[i][2]+(living&&!possessions.boat&&(!activePort()||cargo.n>=10)?' · 4 soldi':' · Free passage')+'</small><p>Choose your landing. The gondolier starts rowing. Steer with the movement keys or joystick. Press E at the landing to step off.</p>',rows,'Stay ashore')
 }
 function embark(from,dest,race){
  if(!west||afloat||findDock()!==from)return
+ if(living&&!possessions.boat&&(!activePort()||cargo.n>=10)){if(ledger.cash<4)return modal('Four soldi','<p>The bridge is free.</p>',[['Walk',()=>routeMode(-1)]]);ledger.cash-=4}
  caseFile.pos=[x,z,yaw];keep();tracking=false;toDock=-1
  afloat={from,dest,race,auto:!race,speed:0};if(race){cargo.part=0;carrierTime=time}
  ;[x,z]=landing(from);let [u,v]=waterTarget()
@@ -2717,7 +2773,7 @@ function shipAction(){
  }
  let d=findDock()
  if(d>=0)return ['Board gondola',()=>atPier(d)]
- if(hypot(x+35,z-50)<3.4)return ['Fish soup · 6 soldi',()=>{if(ledger.cash<6)return hint('Six soldi needed');ledger.cash-=6;watch.hp=min(5,watch.hp+3);portSave();chime(658,.28,.11);hint('Hot fish soup · '+watch.hp+' hearts')}]
+ if(hypot(x+35,z-50)<3.4)return living?['Fish soup · 3 soldi',()=>buyLife(3,()=>{eat(item('Zuppa di pesce'));hint('Hot soup · +65% food')})]:['Fish soup · 6 soldi',()=>{if(ledger.cash<6)return hint('Six soldi needed');ledger.cash-=6;watch.hp=min(5,watch.hp+3);portSave();chime(658,.28,.11);hint('Hot fish soup · '+watch.hp+' hearts')}]
  if(hypot(x+14,z-33)<3.1)return ['Visit the tavern',tavern]
  return null
 }
@@ -2782,7 +2838,8 @@ function tradeTalk(){
  return modal('Pepper and saffron','<p>“That token belongs to our guild. Trade it for this shipping seal, or pay three soldi to keep it.”</p>',[['Trade token',()=>buySeal(0)],...(ledger.cash>=3?[['Pay 3 soldi',()=>buySeal(3)]]:[])])
  }
  case 3:return modal('The wrong boat','<p>Three sails at the quay. Which one matches the seal?</p><div class="sails">'+[0,1,2].map(crest).join('')+'</div>', ['Red tower','Red lion','Blue lion'].map((s,i)=>[s,()=>{if(i!==1){chime(155,.3,.09);return hintBoat()}
- shipNext();modal('Beat the bell','<p>“Take this manifest to the fish market. Pass three flags within 22 seconds for a bonus. Choose your route.”</p>',[['Row the course',()=>{routeMode(2);hint('Board at Rialto Bridge · Choose Race through rings')}],['Run the quay',()=>{carrierTime=time;routeMode(-1)}]],'No rush')}]))
+ shipNext();if(living)return modal('The signed manifest','<p>“Take this to the fish market before the bell. Five extra soldi if you get there in 22 seconds.”</p>',[['On foot',()=>routeMode(-1)],['By gondola',()=>routeMode(2)]])
+ modal('Beat the bell','<p>“Take this manifest to the fish market. Pass three flags within 22 seconds for a bonus. Choose your route.”</p>',[['Row the course',()=>{routeMode(2);hint('Board at Rialto Bridge · Choose Race through rings')}],['Run the quay',()=>{carrierTime=time;routeMode(-1)}]],'No rush')}]))
  case 5:return musicMarket()
  case 6:shipNext();yaw=heading=0;pitch=-.13;return hint('Water pouring in! Run straight out!',4)
  case 9:return finaleCargo()
@@ -2815,6 +2872,7 @@ function portTick(dt){
  runnerTime+=dt*.47
  if(d<2.5){shipNext('Caught! You found a brass token.');return}
  }
+ if(living&&cargo.n===4){if(d<3){cargo.part=2;collectFlag()}return}
  if(cargo.n===4&&toDock<0&&d<2.6){if(!cargo.part&&!carrierTime)carrierTime=time;collectFlag();return}
  if(cargo.n===6&&time>cargo.alert){
  for(let i=0;i<2;i++){
@@ -2949,7 +3007,7 @@ function canalActors(){
  if(cargo.n===1){
  let [a,b]=streetTarget();passenger(a,0,b,pi+runnerTime,red,time*9);cone(a,1.66,b,.31,.03,.44,red)
  }
- if(cargo.n===4){
+ if(!living&&cargo.n===4){
  for(let j=cargo.part;j<3;j++){
  let [a,b]=footRun[j];cone(a,0,b,.047,.047,2.9,shade)
  face([[a,2.92,b],[a+1.25,2.43,b],[a,1.98,b]],warm)
@@ -2975,8 +3033,362 @@ function dockSigns(){
  fx.restore()
 }
 
-if(typeof window!=='undefined')window.addEventListener('pagehide',()=>{if(west&&!afloat)caseFile.pos=[x,z,yaw];keep()})
-Promise.all([images(),decorate()]).then(()=>{square();surrounds();marketBuild();bundle();ready=true;if(preview){document.querySelector('.strap').textContent=portPreview?'Chapter III · Separate preview':'Chapter II · Separate preview';$('direct').hidden=true}$('direct').disabled=false;$('begin').disabled=false;$('loading').textContent=portPreview?'The Amsterdam Shipment':preview?'The Stolen Red':runData.last?'Continue playing':'Start playing'}).catch(err=>{console.error(err);$('loading').textContent='Reload';$('begin').disabled=false;$('begin').onclick=()=>location.reload()})
+// A separate, open-ended life in the same city. The older campaign keeps its own save.
+const life=ledger.life||(ledger.life={food:42,rep:0,day:1,age:0,total:0,work:null,done:{},ready:{},nav:null,shows:0,lesson:false,tools:[],equipped:0,owned:{},friends:{},stages:0,tip:0,story:false})
+const possessions=life.owned
+const instruments=['Voice','Boxwood recorder','Secondhand violin','Lorenzo’s violin']
+const fees=[0,35,100,500]
+const stages=[
+ ['Street player',0,0,1,'Anywhere outside',null,false],
+ ['Tavern regular',3,2,1,'Domenico’s osteria',[shops[1].a,46.65],false],
+ ['Dinner musician',6,3,1,'Elena’s coffeehouse',[shops[0].a,46.65],false],
+ ['Palazzo soloist',10,5,2,'Palazzo courtyard',[-88,62],true],
+ ['Opera player',15,7,2,'Theatre rehearsal',[-130,17],false],
+ ['Concert master',20,9,2,'Bell tower concert',[-14,22],false]
+]
+const landingJobs=[
+ ['Pietro','Pigeons in the flour',[-1,102],2,'“Look at them! If those pigeons get into my flour, nobody eats. Scatter all three flocks and you can have the first loaf.”',[[0,94],[6,88],[-4,82]],'Chase the pigeons'],
+ ['Matteo','Unload the gondola',[8,110],5,'“Lift that crate of oranges and carry it to Sandro under the striped awning. Tell him he owes me a new boat hook.”',[[9,116],[-82,31]],'Lift the crate','Give Sandro the oranges'],
+ ['Lucia','Pass the hat',[-10,83],4,'“My hands are full. Take my hat to the three listeners and bring it back. I’ll teach you the tune.”',[[-16,76],[-5,67],[7,74],[-10,83]],'Collect a tip','Return the hat'],
+ ['Giovanni','A letter for Elena',[shops[3].a,46.65],5,'“My ink is still wet. Take this letter to Elena at the coffeehouse. She hires good musicians.”',[[shops[0].a,46.65]],'Deliver the letter'],
+ ['Sandro','Runaway oranges',[-82,31],4,'“My basket split! Grab those three before somebody slips.”',[[-64,24],[-76,29],[-86,27]],'Rescue the oranges'],
+ ['Domenico','Sweep the terrace',[shops[1].a,46.65],3,'“Will you sweep under the tables before supper? I’ll save a bowl of soup for you.”',[[-60,39],[-66,38],[-72,40]],'Sweep the leaves'],
+ ['Beatrice','A missing purse',[-34,13],10,'“My purse! I had it when I sat down near the north arcade. Please bring it back with the coins inside.”',[[-94,-6],[-34,13]],'Pick up the purse','Return the purse'],
+ ['Tessa','Find Pepe',[-103,22],6,'“Pepe followed the smell of fish. The little rascal has a red collar. Whistle and bring him home.”',[[-114,5],[-103,22]],'Whistle for Pepe','Bring Pepe home'],
+ ['Lorenzo','A broken string',[shops[6].a,46.65],7,'“Lucia snapped a string. Take this one to the players by the Basilica. When you get back I’ll show you the instruments.”',[[7,8]],'Deliver the string']
+]
+const bakerCounter=[shops[2].a,46.65]
+const piersBed=[-15,98]
+const spots={
+ bread:[...bakerCounter,false,'Bakery'],strings:[...landingJobs[8][2],false,'Lorenzo’s instruments'],
+ inn:[...piersBed,false,'A bed for tonight'],key:[48,81,true,'Casa della Luna'],boots:[-103,22,false,'Tessa’s workshop'],
+ lesson:[-10,83,false,'The street musicians'],wharf:[8,110,false,'Matteo’s boat'],
+ tower:[-14,22,false,'The bell tower'],clock:[...gate,false,'Clock tower'],home:[49,69,true,'Your room'],
+ bells:[-47,9,false,'Carnival bells'],pasta:[shops[1].a,46.65,false,'Osteria']
+}
+let lastAudience=null,recital=null,tipCrowd=0,crowdUntil=-1,pepePos=null,throwAt=-2,bellAim=0,tipClock=0
+const workNow=()=>life.work&&landingJobs[life.work.id]
+const levelName=()=>life.stages?stages[life.stages][0]:life.shows?'Street player':life.equipped?'Apprentice':life.rep>2?'Trusted helper':life.rep?'Local helper':'New arrival'
+const stageOpen=i=>i===0?!!life.equipped:i<=life.stages+1&&life.rep>=stages[i][1]&&life.shows>=stages[i][2]&&max(0,...life.tools)>=stages[i][3]
+const fine=()=>life.tools.includes(3)
+const artKnown=()=>caseFile.step>1||life.rep>=4
+const needWork=()=>landingJobs.map((j,i)=>i).filter(i=>!(life.ready[i]>life.age))
+const freeNow=()=>!inside&&!overlook&&!seated&&!afloat&&intro<0
+const coinWord=n=>n+(n===1?' soldo':' soldi')
+function liveSave(){
+ if(!living)return
+ if(freeNow()&&open(x,z)){
+ if(west)caseFile.pos=[x,z,yaw];else runData.last=[x,z,yaw]
+ }
+ keep()
+}
+function payLife(amount,trust=1,who=''){
+ ledger.cash+=amount;life.total+=amount;life.rep+=trust
+ if(who)life.friends[who]=(life.friends[who]||0)+1
+ liveSave();for(let [i,f] of [523,659,784].entries())chime(f,.36,.084,i*.1)
+}
+function hungerLine(){return 'Day '+life.day+'　·　'+purse()+'　·　'+round(life.food)+'% full　·　★ '+life.rep}
+function activeDestination(){
+ if(afloat||toDock>=0&&west)return [...portGoal(),true,portLabel()]
+ let n=life.nav
+ if(n==='story'){
+ if(!caseFile.step)return spots.key
+ if(!artKnown())return spots.home
+ if(marketReady()&&cargo.n>=10)return null
+ return [...streetTarget(),true,marketReady()?portLabel():artJob()?.[2]||'Casa Luna']
+ }
+ if(n==='task'&&workNow()){
+ let j=workNow(),k=life.work.k
+ return [...life.work.points[k],false,(k===j[5].length-1&&j[7]||j[6])+(j[5].length>1?' · '+k+'/'+j[5].length:'')]
+ }
+ if(typeof n==='number')return [...landingJobs[n][2],false,landingJobs[n][0]+' · '+landingJobs[n][1]]
+ if(n?.startsWith('play')){
+ let s=stages[+n.slice(4)];return [...s[5],s[6],s[4]]
+ }
+ return spots[n]||null
+}
+function liveTarget(){
+ let d=activeDestination()
+ if(!d)return null
+ return (d[2]===west?d:west?returnGate:gate).slice(0,2)
+}
+function liveLabel(){
+ let d=activeDestination()
+ if(!d)return 'My Venice　·　'+(life.equipped?'Play music':life.rep?'Find work':'Look for work')
+ if(d[2]!==west)return west?'Walk back to San Marco':'Through the clock tower'
+ return d[3]
+}
+function followLife(n){
+ life.nav=n;tracking=false;toDock=-1;routeKey='';dismiss();directions(true);liveSave()
+ if(n!==null)hint('Gold trail · '+liveLabel(),3)
+}
+function lifeBook(){
+ if(afloat)return boatGuide()
+ let choices=[]
+ if(workNow())choices.push(['Current job',jobStatus])
+ if(life.nav!==null||tracking||toDock>=0)choices.push(['Hide trail',()=>followLife(null)])
+ choices.push(['Find work',jobBoard],['Play music',musicBook],['Food & a bed',needsMenu],['Save up for…',tradeBook],['People & stories',connections],['Walking map',map])
+ let first=life.rep===0?'You’re 13, new in Venice and hungry. The baker is unloading flour on the quay. A musician nearby needs a hand.':life.food<21?'You’re hungry. Try bread, a bowl of soup or a job that includes a meal.':!life.equipped?'Lorenzo has a recorder in the window. '+max(0,35-ledger.cash)+' more soldi to make it yours.':life.stages===5?'The city knows your name. Where will you play tonight?':'You’ve played '+life.shows+' paid performances. Look for new invitations under Play music.'
+ modal('My Venice','<small>'+levelName()+'　·　'+hungerLine()+'</small><p>'+first+'</p>',choices,'Back to Venice')
+}
+function connections(){
+ let names=Object.keys(life.friends)
+ let text=!caseFile.step?'Bianca rents a room beyond the clock tower. '+(artKnown()?'Your name has reached an art collector.':'Do good work to earn 4 stars and an introduction to a collector.'):!artKnown()?'At 4 stars Bianca will introduce you to Marcello.':caseFile.step<10?'Marcello’s story · '+artJob()[3]:cargo.n<10?'Luca’s shipment · '+trade[cargo.n][3]:'Four concertos recovered. You still carry the sealed letter for Vivaldi.'
+ let b=[]
+ if(caseFile.step&&artKnown()&&cargo.n<10)b.push([caseFile.step===10?'Amsterdam shipment':'The stolen red',()=>followLife('story')],[caseFile.step===10?'Shipment clue':'Art clue',artNotes])
+ b.push([caseFile.step?'Your room':'Find Bianca',()=>followLife(caseFile.step?'home':'key')],['Carnival bells',()=>followLife('bells')])
+ if(west)b.push(...travelChoices())
+ modal('People & stories','<p>'+text+'</p><small>'+(names.length?'Friends · '+names.join(' · '):'Meet people by taking local jobs.')+'</small>',b,'Back',lifeBook)
+}
+function jobBoard(){
+ if(workNow())return jobStatus()
+ let available=needWork().sort((a,b)=>hypot(x-landingJobs[a][2][0],z-landingJobs[a][2][1])-hypot(x-landingJobs[b][2][0],z-landingJobs[b][2][1]))
+ modal('Who needs a hand?','<small>Visit an employer on foot. Work returns after a short break.</small>',available.map(i=>[landingJobs[i][1]+' · '+landingJobs[i][3],()=>jobOffer(i)]),'Back',lifeBook)
+}
+function jobHere(i){let [a,b]=landingJobs[i][2];return !west&&hypot(x-a,z-b)<4.2}
+function jobOffer(i){
+ if(workNow())return jobStatus()
+ let [name,title,,cash,line]=landingJobs[i],here=jobHere(i),ready=life.ready[i]||0
+ let b=ready>life.age?[['Other work',jobBoard]]:here?[['Take the job',()=>{life.work={id:i,k:0,points:landingJobs[i][5].slice()};followLife('task')}]]:[['Find '+name,()=>followLife(i)]]
+ modal(title,'<small>'+name+'　·　'+coinWord(cash)+(i===0?' + bread':i===5?' + soup':i===2?' + a lesson':'')+'</small><p>'+line+'</p>'+(ready>life.age?'<small>Come back in '+Math.ceil(ready-life.age)+' seconds.</small>':''),b,here?'Maybe later':'Other jobs',here?dismiss:jobBoard)
+}
+function jobStatus(){
+ let j=workNow();if(!j)return jobBoard()
+ modal(j[1],'<p>'+j[4]+'</p><small>'+j[0]+'　·　'+coinWord(j[3])+'</small>',[['Follow the job',()=>followLife('task')],['Return supplies',()=>{life.work=null;pepePos=null;followLife(null);hint('Job returned · You can take other work')}]],'Back',lifeBook)
+}
+function advanceWork(){
+ if(!workNow())return
+ const j=workNow(),id=life.work.id
+ if(++life.work.k<j[5].length){
+ if(id===7)pepePos=[x,z]
+ chime(523+110*life.work.k,.31,.1);routeKey='';liveSave();hint(id===7?'Pepe is following you!':id===1?'Crate aboard · Follow the trail to Sandro':liveLabel(),2.6);return
+ }
+ life.work=null;life.nav=null;routeKey='';path=[];pepePos=null
+ life.done[id]=(life.done[id]||0)+1;life.ready[id]=life.age+45
+ if(id===0)addGood('Pane')
+ if(id===5)addGood('Zuppa di pesce')
+ if(id===2)life.lesson=true
+ payLife(j[3],id===6?2:1,j[0]);celebrate=time+1.25
+ const tips=['“That’s my flour saved! Take this loaf. The musicians by the water need help too.”','“Grazie! My friend Bianca has a room to rent past the clock tower.”','“You can hear where the tune goes. Try it with me. I’ll lend you my recorder.”','“Someone who carries a score this carefully might play here one day.”','“That’s the lot! You saved my morning.”','“The tables are ready. Eat before your soup goes cold.”','“Every coin is here! I’ll tell Marcello he can trust you.”','“Pepe! Oh, I thought I’d lost him. You’ve earned a place by our fire.”','“The violin sings again! Lorenzo lets beginners try his instruments.”']
+ let meal=id===0?item('Pane'):id===5?item('Zuppa di pesce'):null
+ let b=meal?[[id===0?'Eat the bread':'Eat the soup',()=>{useGood(meal);dismiss();hint('Fed · '+round(life.food)+'% full')}]]:[]
+ if(id===2)b.push(['Play for tips',()=>playSet(0)])
+ if(id===0&&!life.lesson)b.push(['Find Lucia',()=>followLife('lesson')])
+ if(life.rep>=4&&!caseFile.step)b.push(['Find a room',()=>followLife('key')])
+ else b.push(['More work',jobBoard])
+ modal('+'+coinWord(j[3]),'<small>★ '+life.rep+' reputation　·　'+purse()+'</small><p>'+tips[id]+'</p>',b,meal?'Save it for later':'Keep walking')
+}
+function foodGain(g){return g.i===1?65:g.i===2?38:g.i===0?18:g.i===10?52:26}
+function needsMenu(){
+ let meals=Object.keys(ledger.bag).map(item).filter(g=>g&&edible(g))
+ modal('Food & a bed','<small>'+hungerLine()+'</small><p>Food helps you run. A paid bed lets you sleep safely until morning. Stay out after dark to hunt moon coins.</p>',[...meals.map(g=>['Eat '+g.it,()=>useGood(g)]),['Bakery · 1',()=>followLife('bread')],['Hot soup · 3',()=>followLife('pasta')],['Bed · 6',()=>followLife('inn')],[caseFile.step?'Your room':'Room · 40',()=>followLife(caseFile.step?'home':'key')]],'Back',lifeBook)
+}
+function buyLife(price,fn){
+ if(ledger.cash<price)return modal('Not enough yet','<p>Save another '+coinWord(price-ledger.cash)+'.</p>',[['Find work',jobBoard],['Play music',musicBook]])
+ ledger.cash-=price;fn();liveSave();chime(880,.42,.08)
+}
+function sleepLife(price){
+ if(watch.clock<240)return modal('Too early to sleep','<p>Come back after midday. You can rest in shelter at any time.</p>',[])
+ buyLife(price,()=>{
+ if(flooding()){tide.at=nextSurge();tide.loot=7;tide.exposed=0;if(!inside)tune(track)}
+ dismiss();resetDay();watch.hp=5;life.food=max(15,life.food-(price?8:0));life.nav=null;routeKey='';liveSave()
+ hint('Morning · Day '+life.day+' · Five hearts',4)
+ })
+}
+function commonBed(){
+ modal('The Sailor’s Rest','<small>One bed · 6 soldi　·　'+purse()+'</small><p>“A blanket, a dry bunk and a safe night. Or see Bianca about a room of your own.”</p>',[['Sleep till dawn',()=>sleepLife(6)],['Find Bianca',()=>followLife('key')]])
+}
+function bianca(){
+ if(caseFile.step)return myRoom()
+ modal('Casa della Luna','<small>Bianca　·　'+purse()+'</small><p>“Six soldi for a night. Forty for a key of your own. You can come and go as you please.”</p><small>'+(artKnown()?'“A collector asked about you. He’s waiting inside.”':'“I introduce trusted tenants to a collector. Earn 4 stars.”')+'</small>',[['Buy key · 40',()=>buyLife(40,()=>{
+ tilesOpen=null;artNext();life.friends.Bianca=1;followLife(artKnown()?'story':'home');hint('The room is yours. Walk in!',4)
+ })],['One night · 6',()=>sleepLife(6)],['Look for work',jobBoard]])
+}
+function myRoom(){
+ let b=[['Sleep till dawn',()=>sleepLife(0)],['Rest',()=>{watch.hp=5;liveSave();dismiss();hint('Rested · Full hearts')}]]
+ if(!possessions.chest)b.push(['Buy a chest · 18',()=>own('chest',18,'A carved chest and a new lamp for your room.')])
+ if(!possessions.rug)b.push(['Buy a rug · 12',()=>own('rug',12,'A patterned rug for your floor.')])
+ if(caseFile.step===9)b.unshift(['Bring the proof to Marcello',()=>lifeStory(artTalk)])
+ if(artKnown()&&caseFile.step===1)b.unshift(['Meet Marcello',()=>lifeStory(artTalk)])
+ if(marketReady()&&cargo.n===0)b.unshift(['Answer the door',()=>lifeStory(tradeTalk)])
+ modal('Your room','<small>Casa della Luna　·　'+purse()+'</small><p>Sleep here for free. The room and everything you buy for it are yours to keep.</p>',b)
+}
+function own(id,cost,msg){buyLife(cost,()=>{possessions[id]=true;life.nav=null;dismiss();hint(msg,4)})}
+function wearMenu(){
+ let b=[]
+ if(!possessions.shoes)b.push(['Shoes · 25',()=>own('shoes',25,'New shoes · 18% faster')])
+ if(!possessions.coat)b.push(['Red cloak · 32',()=>own('coat',32,'New cloak and a feathered hat')])
+ b.push(['Find Pepe',()=>jobOffer(7)])
+ modal('Tessa’s stall','<small>'+purse()+'</small><p>“Good leather saves your feet on long deliveries. And every performer needs a fine coat.”</p>',b)
+}
+function tradeBook(){
+ let next=fees.findIndex((v,i)=>i&&!life.tools.includes(i))
+ modal('Make a life','<small>'+purse()+'　·　'+life.total+' earned from work and music</small><p>'+(next>0?instruments[next]+' · '+fees[next]+' soldi':'Your instrument collection is complete.')+'</p>',[['Lorenzo’s shop',()=>followLife('strings')],[caseFile.step?'Home':'Room · 40',()=>followLife(caseFile.step?'home':'key')],['Shoes & cloak',()=>followLife('boots')],[possessions.boat?'Your gondola':'Gondola · 240',()=>followLife('wharf')]],'Back',lifeBook)
+}
+function musicStore(){
+ let b=[['Try a melody',()=>playSet(-1)]]
+ for(let i=1;i<4;i++)b.push([instruments[i]+' · '+(life.tools.includes(i)?'Equip':fees[i]),()=>{
+ function equip(){if(!life.tools.includes(i))life.tools.push(i);life.equipped=i;life.nav=null;life.lesson=true;liveSave();modal(instruments[i],'<p>It’s yours. Open My Venice to play anywhere outside. Different audiences pay different tips.</p>',[['Play now',()=>playSet(0)],['Find a venue',musicBook]])}
+ if(life.tools.includes(i))equip();else buyLife(fees[i],equip)
+ }])
+ b.push(['String · 3',()=>buy(item('Corda'))],['Run an errand',()=>jobOffer(8)])
+ modal('Lorenzo’s workshop','<small>'+purse()+'</small><p>“Hear that one in the window? I made it by hand. Start with boxwood and play your way up.”</p>',b)
+}
+function wharf(){
+ let b=[['Unload cargo',()=>jobOffer(1)]]
+ if(!possessions.boat)b.push(['Buy boat · 240',()=>own('boat',240,'Your gondola · All crossings free')])
+ b.push(['Find the landings',()=>followLife('key')])
+ modal('Matteo’s wharf','<small>'+purse()+'</small><p>“Four soldi to cross the canal. Own a gondola and you’ll ride free. My landings are beyond the clock tower.”</p>',b)
+}
+function lifeStory(fn){life.nav='story';routeKey='';fn()}
+function musicBook(){
+ if(!freeNow())return modal('Play music','<p>Step outside and stand up to play.</p>',[])
+ let b=[],i=min(5,life.stages+1),s=stages[i]
+ if(!life.equipped){
+ b.push(['Visit Lorenzo · 35',()=>followLife('strings')])
+ if(life.lesson)b.push(['Play for tips',()=>playSet(0)])
+ else b.push(['Meet Lucia',()=>followLife('lesson')])
+ }else b.push(['Play for tips',()=>playSet(0)])
+ for(let j=1;j<=i;j++)if(stageOpen(j))b.push([stages[j][4],()=>atStage(j)?playSet(j):followLife('play'+j)])
+ for(let k of life.tools)if(k!==life.equipped)b.push(['Equip '+instruments[k],()=>{life.equipped=k;liveSave();musicBook()}])
+ b.push(['Practice',()=>playSet(-1)])
+ modal('Play music','<small>'+(life.lesson&&!life.equipped?'Borrowed recorder':instruments[life.equipped])+' · '+life.shows+' paid shows · ★ '+life.rep+'</small><p>'+(life.stages===5?'You’ve led the concert at San Marco.':!life.equipped?(life.lesson?'Lucia lent you her recorder. Play for tips and save 35 soldi for one of your own.':'Help Lucia pass the hat to borrow a recorder. Buy your own to play for larger crowds.'):s[4]+' · '+(stageOpen(i)?'You’re invited! Walk there to perform.':s[1]+' stars, '+s[2]+' shows and a '+(s[3]===1?'recorder':'violin')+'.'))+'</p>',b,'Back',lifeBook)
+}
+function atStage(i){let s=stages[i];return s[6]===west&&hypot(x-s[5][0],z-s[5][1])<4.4}
+function playSet(i){
+ if(i>0&&life.equipped<stages[i][3]&&stageOpen(i))life.equipped=max(...life.tools)
+ if(!freeNow()||i===0&&!life.equipped&&!life.lesson||i>0&&(!atStage(i)||!stageOpen(i)))return musicBook()
+ let tune=['13531','12353','53123','32421','15321'][life.shows%5]
+ if(i>0)tune=['','1354321','34532131','132435421','5534231251','135531243521'][i]
+ let seq=[...tune].map(Number),pos=0,errors=0,inst=i<0?1:life.equipped||1
+ function sound(n,delay=0){let f=[0,294,330,349,392,440][n]*(inst===1?2:1);chime(f,.48,.13,delay,inst>1?'triangle':'sine');chime(f*2,.27,inst>1?.036:.012,delay)}
+ function hear(){seq.forEach((v,k)=>sound(v,k*.35))}
+ function tap(n){
+ if(recital!==tap)return
+ sound(n)
+ if(seq[pos]===n)pos++;else errors++
+ if(pos<seq.length){paint();return}
+ recital=null
+ if(i<0)return modal('Bravissimo!','<p>Now try playing for a crowd.</p>',[['Music',musicBook]])
+ let familiar=i===0&&life.lastShow&&life.lastShow[2]===west&&hypot(x-life.lastShow[0],z-life.lastShow[1])<14
+ let first=i>life.stages,amount=max(2,[3,8,17,31][life.equipped]+i*4+(!errors?2:0)-min(errors,5))+(first?6:0)
+ if(familiar)amount=max(2,floor(amount*.55))
+ life.lastShow=[x,z,west];life.stages=max(i,life.stages);life.shows++;life.nav=null;routeKey='';lastAudience=[x,z,west];tipCrowd=min(7,2+i+inst);crowdUntil=time+12
+ payLife(amount,first?2:1,i>0?stages[i][4]:'Lucia');celebrate=time+2
+ if(first&&i===5){showing=true;tower();return}
+ applause()
+ modal('+'+coinWord(amount),'<small>'+life.shows+' shows · ★ '+life.rep+' · '+purse()+'</small><p>'+(familiar?'Try another corner for fresh ears and bigger tips. ':first?'You’re a '+stages[i][0].toLowerCase()+'! ':!errors?'Every note! ':'The crowd applauds. ')+(life.stages<5&&stageOpen(life.stages+1)?'Invitation · '+stages[life.stages+1][4]:'')+'</p>',[['Next performance',musicBook]],'Take a bow')
+ }
+ function paint(){
+ let notes=seq.map((v,k)=>'<span style="display:inline-block;padding:5px;margin:2px;border-radius:5px;background:'+(k===pos?'#ffd577;color:#132f34':k<pos?'#1e665d;color:white':'#142f39;color:#fff')+'">'+v+'</span>').join('')
+ modal(i<0?'Try the recorder':stages[i][4],'<small>'+instruments[inst]+' · Tap or type 1–5</small><p>'+notes+'</p><small>'+(errors?'Follow the gold note. Keep going.':'Listen, then play the melody.')+'</small>',[...[1,2,3,4,5].map(n=>[n+' · '+['D','E','F','G','A'][n-1],()=>tap(n)]),['Hear it',hear]],'Stop playing')
+ recital=tap
+ }
+ paint();hear()
+}
+function lifeTick(dt){
+ life.age+=dt
+ let prev=life.food;life.food=max(0,prev-dt*(moving?.098:.057))
+ if(prev>=20&&life.food<20)hint('Hungry · Open your bag or find the bakery',4)
+ if(!life.food&&prev)hint('Too hungry to sprint · Pietro pays in bread',5)
+ if(!freeNow()||west||!life.work)return
+ let {id,k}=life.work,j=workNow()
+ if(id===7&&k){pepePos??=[x,z];let dx=x-pepePos[0],dz=z-pepePos[1],r=hypot(dx,dz);if(r>1.2){pepePos[0]+=dx*dt*3;pepePos[1]+=dz*dt*3}}
+ if(id===0||id===4){
+ let pts=life.work.points,idx=pts.findIndex(([a,b],i)=>i>=k&&hypot(x-a,z-b)<(id===0?3.1:2.15))
+ if(idx>=k){if(idx!==k){let old=pts[k];pts[k]=pts[idx];pts[idx]=old}
+ if(!id)for(let p of birds)if(hypot(p.a-x,p.b-z)<5)p.t=time;advanceWork()}
+ }
+}
+function liveAction(){
+ const near=([a,b],d=3.6)=>hypot(x-a,z-b)<d
+ if(typeof life.nav==='string'&&life.nav.startsWith('play')&&atStage(+life.nav.slice(4)))return ['Perform here',()=>playSet(+life.nav.slice(4))]
+ if(west){
+ if(marketReady()&&!cargo.n&&near([48,76],3.65))return ['Answer the knock',tradeTalk]
+ if(caseFile.step&&near(spots.home,4.3))return ['Your room',myRoom]
+ if(near(spots.key,4.2)&&!caseFile.step)return ['Talk to Bianca',bianca]
+ return
+ }
+ let j=workNow()
+ if(j&&near(j[5][life.work.k],3.3)&&![0,4].includes(life.work.id))return [life.work.k===j[5].length-1&&j[7]||j[6],advanceWork]
+ if(near(piersBed,2.8))return ['Rent a bed',commonBed]
+ if(near(spots.bells))return ['Play carnival bells',()=>echoGameLife()]
+ if(jobHere(1))return ['Matteo · Wharf',wharf]
+ if(jobHere(7))return ['Tessa · Shoes & cloak',wearMenu]
+ if(jobHere(2))return ['Lucia · Musician',()=>modal('Lucia','<p>“I could use another pair of hands.”</p>',[['Pass the hat',()=>jobOffer(2)],['Try the recorder',()=>playSet(-1)],['Hear the cello',()=>{dismiss();phrase(0)}]])]
+ for(let i of [0,6])if(jobHere(i)&&!j)return [landingJobs[i][0]+' · Work',()=>jobOffer(i)]
+ for(let [i,k]of [[0,3],[1,5],[2,0],[3,3],[6,8],[9,4]])if(near([shops[i].a,i===9?31:46.65],3.4))return [shops[i].name,()=>shop(i)]
+}
+function liveShopButtons(i){
+ let id=({1:5,2:0,3:3,9:4})[i]
+ return living&&id!==undefined&&!life.work?[['Work · '+landingJobs[id][1],()=>jobOffer(id)]]:[]
+}
+function echoGameLife(){
+ let n=0,pattern=Array.from({length:4},()=>floor(Math.random()*3))
+ function ring(i,delay=0){chime([392,494,587][i],1,.12,delay)}
+ function paint(){
+ modal('Carnival bells','<small>Toss a cloth ball at each bell in order.</small><p>'+pattern.map((p,i)=>i<n?'✓':['Low','Middle','High'][p]).join('　')+'</p>',[0,1,2].map(i=>[['Low','Middle','High'][i],()=>{
+ ring(i);if(i!==pattern[n]){n=0;return paint()}
+ if(++n<4)return paint()
+ dismiss();payLife(2,0);throwAt=time;bellAim=i;hint('A perfect round! +2 soldi')
+ }]))
+ }
+ paint();pattern.forEach((p,i)=>ring(p,i*.44))
+}
+function lifeActors(){
+ if(intro>=0||inside)return
+ if(time<crowdUntil&&!afloat&&lastAudience&&lastAudience[2]===west)for(let i=0;i<tipCrowd;i++){
+ let r=i*2.4,a=lastAudience[0]+3*sin(r),b=lastAudience[1]-3*cos(r)
+ if(open(a,b))human(a,b,r+pi,i,0)
+ }
+ if(west){
+ if(possessions.chest){box(51,.42,70,1.6,.84,1,'#713716');box(51,.85,70,1.67,.09,1.06,warm);oval(51,.91,70,.18,.48,'#ffcd5c')}
+ return
+ }
+ for(let [a,b,i] of [[-1,102,2],[8,110,1],[-34,13,4],[-103,22,5],[-15,98,6]])if(hypot(x-a,z-b)<55)human(a,b,Math.atan2(x-a,b-z),i,0)
+ for(let i=0;i<3;i++)oval(-2.2-i*.8,.02,102,.43,.88,'#e7c995')
+ if(hypot(x+47,z-9)<36){
+ for(let a of [-49,-45])cone(a,0,9,.09,.09,3.1,'#723b21')
+ box(-47,3,9,4.3,.16,.2,'#723b21')
+ for(let i=-1;i<=1;i++){let a=-47+1.18*i;cone(a,2,9,.47-.09*i,.18,.97,warm);oval(a,1.82,9,.13,.29,'#f8ba39')}
+ let t=(time-throwAt)*2;if(t<1)oval(x+(-47+1.18*(bellAim-1)-x)*t,1+t+sin(t*pi),z+(9-z)*t,.15,.31,red)
+ }
+ if(!life.work)return
+ let {id,k}=life.work
+ life.work.points.slice(k).forEach(([a,b],i)=>{
+ if(id===1&&!k&&!i){box(a,.5,b,1.1,1,1,'#ac5d29');box(a,.7,b,1.15,.11,1.05,warm)}
+ if(id===2&&i+k<3)human(a,b,Math.atan2(x-a,b-z),i+k,0)
+ if(id===4)oval(a,.06,b,.32,.62,'#ff7412')
+ if(id===5)for(let q=0;q<8;q++)box(a+.64*cos(q*2),.06,b+.55*sin(q*4),.38,.06,.23,q%2?'#b86018':'#d6991e',q)
+ if(id===6&&!k&&!i){oval(a,.08,b,.36,.6,'#8f2526');cone(a,.55,b,.19,.27,.16,warm)}
+ })
+ if(id===7){
+ let [a,b]=pepePos||workNow()[5][k]
+ oval(a,.24,b,.34,.49,'#a95724',7,1.65);oval(a,.51,b-.4,.26,.46,'#be702a');cone(a,.54,b-.38,.29,.29,.1,red)
+ for(let q of [-1,1]){oval(a+q*.23,.62,b-.4,.1,.32,'#55311b');for(let r of [-1,1])cone(a+.17*q,0,b+.29*r,.08,.09,.4,'#83461e')}
+ }
+}
+function lifeSigns(){
+ if(inside||west||postcard||overlook||intro>=0)return
+ fx.save();fx.font='bold 14px Georgia';fx.textAlign='center'
+ for(let [a,b,title] of [[-1,102,'Pietro · Baker'],[8,110,'Matteo · Wharf'],[-10,83,'Lucia · Music'],[-34,13,'Beatrice'],[-103,22,'Tessa · Tailor'],[-15,98,'Beds · 6'],[-47,9,'Carnival bells']]){
+ if(hypot(x-a,z-b)>17||workNow()&&life.nav==='task')continue
+ let p=point(a,2.6,b);if(!p)continue
+ let [u,v]=p,w=fx.measureText(title).width+18
+ fx.fillStyle='#0c303bea';fx.fillRect(u-w/2,v-16,w,24);fx.fillStyle='#ffe3a3';fx.fillText(title,u,v+1)
+ }
+ fx.restore()
+}
+if(living){
+ artSteps[0][4]='Bianca has a room for 40 soldi. Earn money around San Marco or play for tips.'
+ item('Pane').c=1;item('Zuppa di pesce').c=3
+ trade[4][4]='Take the signed manifest straight to the fish market. Deliver it within 22 seconds for a bonus.'
+ for(let j=0;j<24;j++){let [a,b]=landingJobs[0][5][floor(j/8)];birds[j]={a:a+1.9*cos(j*2.4),b:b+1.5*sin(j*2.4),t:-10}}
+ if(typeof document.querySelector==='function')document.querySelector('.strap').textContent='A life of your own · 1725'
+}
+
+if(typeof window!=='undefined')window.addEventListener('pagehide',()=>{if(living)liveSave();if(west&&!afloat)caseFile.pos=[x,z,yaw];keep()})
+Promise.all([images(),decorate()]).then(()=>{square();surrounds();marketBuild();bundle();ready=true;if(preview){document.querySelector('.strap').textContent=portPreview?'Chapter III · Separate preview':'Chapter II · Separate preview';$('direct').hidden=true}$('direct').disabled=false;$('begin').disabled=false;$('loading').textContent=living?(runData.last||caseFile.away?'Continue your life':'Step ashore'):portPreview?'The Amsterdam Shipment':preview?'The Stolen Red':runData.last?'Continue playing':'Start playing'}).catch(err=>{console.error(err);$('loading').textContent='Reload';$('begin').disabled=false;$('begin').onclick=()=>location.reload()})
 
 
 </script>
