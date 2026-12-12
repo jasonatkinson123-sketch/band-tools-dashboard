@@ -81,6 +81,25 @@ nav{display:flex;align-items:center;gap:10px}#tools{display:flex;padding:3px 8px
 
 .studyrow,.chips{display:flex;align-items:center;justify-content:center;gap:14px;margin:12px 0}.studyrow canvas{height:min(37vh,33vw * 1.9,310px);width:auto;max-width:43%;border:4px ridge #bf8535;background:#342213}.studyrow>div{flex:1}.chips span{width:47px;height:52px;border-radius:14px 14px 8px 8px;box-shadow:inset 0 5px #d7ab61,inset 0 -6px #0003;display:grid;place-items:center;color:white;font:bold 20px Georgia;text-shadow:1px 1px 3px #231806}
  .sails{display:flex;justify-content:center;gap:14px;margin-bottom:16px}.sails span{font:42px Georgia;color:white;background:#b63529;padding:12px 19px;border:2px solid #e5b663;border-radius:40% 5% 5% 5%}.sails span:last-child{background:#125980}
+
+#hud.guided.out #quest{top:max(100px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);text-align:center;font-size:19px;line-height:1.2;padding:12px 20px;width:max-content;max-width:94vw;background:#ffce77;color:#ffedbb}
+#hud.guided.out #quest:before{background:#062f39f5}
+#hud.guided.out #quest:after{content:attr(data-help);display:block;font:14px/1.35 system-ui;color:#ffcf78;margin-top:4px}
+#hud.guided.out #quest[data-help=""]:after,#hud.guided.out #guide{display:none}
+#hud.guided.out #shops{font-size:14px;padding:9px 12px;bottom:18px}
+#hud.guided.out #action{font-size:18px;max-width:90vw;white-space:normal}
+#card .settings{display:block;margin:18px auto 0;font-size:14px;color:#ffdc90}
+@media(max-width:960px),(pointer:coarse){
+ #hud.guided.out #quest{top:77px;font-size:17px;padding:10px 14px}
+ #hud.guided.out #quest[data-vitals="true"]{top:118px}
+ #hud.guided.out #action{bottom:82px;left:auto;right:12px;transform:none;max-width:57vw;padding:12px 16px}
+ #hud.guided.out #shops{right:12px;left:auto}
+}
+@media(max-height:500px){
+ #hud.guided.out #quest,#hud.guided.out #quest[data-vitals="true"]{top:66px;left:10px;transform:none;font-size:15px;max-width:48vw}
+ #hud.guided.out #notice{top:45%}
+ #hud.guided.out #action{bottom:66px}
+}
 </style></head><body>
 <canvas id="world"></canvas><canvas id="fx"></canvas><div id="paper" class="fill"></div><div id="flash" class="fill"></div>
 <div id="cover" class="fill"><main><h1 aria-label="Venezia">
@@ -884,6 +903,7 @@ function lightMenu(){
 }
 function skip(){startWalk()}
 function optionsHere(){
+ if(guided()&&(freeNow()||afloat))return currentStep().action
  if(living&&freeNow()){let opt=liveAction();if(opt)return opt}
 
  if(west)return shipAction()||artAction()
@@ -932,18 +952,26 @@ function hud(){nightHud();$('hud').classList.toggle('out',!inside);
  $('church').hidden=true
  if(inside)return insideHud()
  $('quest').hidden=intro>=0||seated||overlook
- let label=(activePort()?'III · '+(cargo.n<10?(cargo.n+1)+'/10　':''):gig()?(runData.n+1)+'/10　':west&&artJob()?'II · '+(caseFile.step+1)+'/10　':'II　')+instruction()
- if(living)label=liveLabel()
+ let task=guided()?currentStep():null
+ let label=task?task.title:living?liveLabel():(activePort()?'III · '+(cargo.n<10?(cargo.n+1)+'/10　':''):gig()?(runData.n+1)+'/10　':west&&artJob()?'II · '+(caseFile.step+1)+'/10　':'II　')+instruction()
+ $('hud').classList.toggle('guided',guided())
+ if(task){
+  let first=!life.rep&&!life.work&&!caseFile.step&&!life.equipped&&!life.lesson
+  let help=first&&!task.action&&!west?'Follow the gold trail':''
+  if($('quest').dataset.help!==help)$('quest').dataset.help=help
+  let visible=String(!$('vital').hidden)
+  if($('quest').dataset.vitals!==visible)$('quest').dataset.vitals=visible
+ }
  if(afloat&&afloat.auto&&nearWaterDock()===afloat.dest)label='Arrived · Step off'
  if(tracking)label='Shelter · '+nearestHaven()[2];else if(racing!==null)label+=' · '+max(0,24-floor(time-racing))+'s'
  if($('quest').textContent!==label)$('quest').textContent=label
- $('shops').textContent='◆ '+purse()+(living?' · ★ '+life.rep+' · Bag':'　Bag')
+ $('shops').textContent='◆ '+purse()+(guided()?'':living?' · ★ '+life.rep+' · Bag':'　Bag')
  $('shops').hidden=intro>=0||overlook
  $('song').hidden=true;$('book').hidden=true
- let a=optionsHere(),action=$('action');action.hidden=!a
+ let a=task&&(freeNow()||afloat)?task.action:optionsHere(),action=$('action');action.hidden=!a
  if(a)action.textContent=(intro>=0||matchMedia('(pointer:coarse)').matches?'':'E · ')+a[0];
  $('place').textContent=west?artDistrict():overlook?'Campanile':intro>=0?'San Marco':z>109?'Molo':z>47?'Piazzetta':x< -127?'San Geminiano':x>7?'Basilica':z<north(x)+7?'Procuratie':'Piazza San Marco';
- $('area').textContent=timeLabel();$('dial').style.transform='rotate('+(-camYaw)+'rad)';
+ $('area').textContent=guided()?'Day '+life.day:timeLabel();$('dial').style.transform='rotate('+(-camYaw)+'rad)';
  $('guide').style.opacity=intro<0&&time-startAt<7?1:0;
 
  $('hud').classList.toggle('film',intro>=0);
@@ -1198,7 +1226,8 @@ function startWalk(){
  intro=-1;startAt=time;jumpTo(0);x=-2;z=17;yaw=heading=-1.53;pitch=-.16
  if(living){x=0;z=108;yaw=heading=0;pitch=-.14}
  if(runData.last&&open(...runData.last)){[x,z,yaw]=runData.last;heading=yaw}
- look();if(living){liveSave();hint(life.rep||life.work?liveLabel():'Hungry · Walk to Pietro for work · Q for My Venice',5);return}
+ look();if(guided()){directions(true);liveSave();return}
+ if(living){liveSave();hint(life.rep||life.work?liveLabel():'Hungry · Walk to Pietro for work · Q for My Venice',5);return}
  hint(afterDark()?'Night · Tap your hearts to find shelter':!runData.n?'Clear the stage! Follow the gold trail.':instruction(),2.8)
 }
 function questButton(){
@@ -1221,12 +1250,14 @@ function replay(){
  modal('Another round?','<p>Restart the ten quests here. Keep your money and purchases.</p>',[['Start again',()=>{Object.assign(runData,{n:0,k:0,earned:0,bonus:0,last:null});escapePhase=0;racing=null;routeKey='';keep();dismiss();hint('Follow the gold trail')}]],'Keep exploring')
 }
 function menu(){
- if(living)return modal('Venice · 1725','<small>'+hungerLine()+'</small><p>Walk with WASD or arrows. Drag to look. Shift to run. E to interact. Q opens My Venice.</p>',[['My Venice',lifeBook],['Map',map],['Hearts & tides',nightHelp],['Bag',satchel],['Sound',tracks],['Camera',lenses],['Weather',lightMenu],['Performance',performanceMenu],['History',west?marketReady()?cargoHistory:artHistory:historyCard]])
+ if(guided())return taskCard()
+ if(living)return modal('Venice · 1725','<small>'+hungerLine()+'</small><p>Walk with WASD or arrows. Drag to look. Shift to run. E to interact. Q opens My Venice.</p>',[['Follow one task',()=>changeGuide(true)],['My Venice',lifeBook],['Map',map],['Hearts & tides',nightHelp],['Bag',satchel],['Sound',tracks],['Camera',lenses],['Weather',lightMenu],['Performance',performanceMenu],['History',west?marketReady()?cargoHistory:artHistory:historyCard]])
 
  if(west)return modal(artDistrict(),'<small>'+(marketReady()?'III　·　The Amsterdam Shipment':'II　·　The Stolen Red')+'　◆　'+purse()+'</small>',[['Case notes',artNotes],['Map',artMap],['Hearts & tides',nightHelp],['Satchel',satchel],['Sound',tracks],['Camera',lenses],['Performance',performanceMenu],['History',marketReady()?cargoHistory:artHistory],...travelChoices()])
  modal('San Marco','<small>'+purse()+'　·　'+runData.n+' / 10</small>',[['Hearts & tides',nightHelp],['Quest log',journal],['Satchel',satchel],['How to play',help],['Sound',tracks],['Camera',lenses],['Weather',lightMenu],['Performance',performanceMenu],['History',historyCard]])
 }
 function help(){
+ if(guided())return stepCard('Follow the gold trail',walkHelp()+' '+(touchControls()?'Tap the red button when you reach the marker.':'Press E at the marker. Press Q to see your task.'),'Got it')
  if(living)return modal('A life in Venice','<p>Thirteen years old. No coins, no bed. Pietro needs help at the quay. Lucia can teach you a tune. How will you earn your first supper?</p><small>WASD or arrows to walk · Drag to look · Shift to run · E to interact · Q for My Venice · B for your bag · M for map</small>',[],'Got it')
 
  modal('Make the show happen','<p>Walk through the gold trail. If you see an arrow, turn that way. Walk up to someone and press E or tap the prompt.</p><small>WASD or arrows to walk · Shift to run · Drag to look<br>Touch the left stick to walk and swipe to turn.<br>Q for a clue · M for the map · B for your bag · N for hearts</small>',[],'Got it')
@@ -1403,6 +1434,10 @@ function applause(){
  v.gain.setValueAtTime(.22*fxVol,ac.currentTime);v.gain.exponentialRampToValueAtTime(.001,ac.currentTime+2.5);src.start()
 }
 function curtain(){
+ if(guided()){
+  applause();showing=false;endShown=true
+  return stepCard('Concert complete','Pietro waves his floury cap. Lucia lifts her bow. A thousand hands answer your last note.','Back to Venice',descend)
+ }
  if(living){applause();showing=false;endShown=true;return modal('From the quay to the Campanile','<p>Across the square, Pietro waves his floury cap. Lucia lifts her bow. A thousand hands answer your last note.</p><small>'+life.shows+' performances · '+purse()+' · ★ '+life.rep+'</small>',[['Encore',()=>{showing=true;tower()}]],'Back to Venice',descend)}
 
  applause()
@@ -2047,6 +2082,7 @@ function timeLabel(){
 function nightHud(){
  let box=$('vital');box.hidden=intro>=0
  if(intro>=0)return
+ if(guided()&&!afterDark()&&!warning()&&!flooding()&&watch.hp===5&&life.food>=20){box.hidden=true;return}
  let place=whereSafe(),mode=place?'safe':scare>time?'hit':chased?'chase':afterDark()?'night':warning()?'warn':'day'
  let text=place?'Safe · '+place:chased?'Run!':warning()?'Find shelter':afterDark()?'☾ '+clockText(720-watch.clock):''
  if(flooding()&&!place){
@@ -2054,7 +2090,7 @@ function nightHud(){
  if(highTide())mode='warn'
  }
  if(watch.boost>0&&!place)text+=' ⚡'+Math.ceil(watch.boost)+'s'
- let label='♥'.repeat(watch.hp)+'♡'.repeat(5-watch.hp)+(text?'  '+text:'')+(living?'  🍞 '+Math.ceil(life.food)+'%':'')
+ let label='♥'.repeat(watch.hp)+'♡'.repeat(5-watch.hp)+(text?'  '+text:'')+(living&&(!guided()||life.food<20)?'  🍞 '+Math.ceil(life.food)+'%':'')
  if(label!==box.textContent){box.textContent=label;box.className='ticket '+mode}
 }
 function nightHelp(){
@@ -2532,6 +2568,7 @@ function enterStreet(out,resume=false){
  ;[x,z,yaw]=p;heading=yaw;y=groundY(x,z);pitch=-.13;moving=speed=0;route=null;overlook=seated=false;intro=-1;startAt=time
  if(out)caseFile.pos=p;else runData.last=p
  dismiss();weather();look();directions(true);keep()
+ if(guided())return
  if(living)return hint(life.nav!==null?liveLabel():out?'Mercerie · Rooms ahead, Rialto beyond':'Back in San Marco',3)
  hint(out?marketReady()?'Chapter III · The Amsterdam Shipment':'Chapter II　·　The Stolen Red':'Back in San Marco',3)
 }
@@ -2564,7 +2601,7 @@ function artNext(prize=0){
  if(west&&!afloat)caseFile.pos=[x,z,yaw]
  keep();dismiss();directions(true)
  for(let j=0;j<3;j++)chime([392,494,587][j],.46,.094,.11*j)
- hint((artJob()?.[2]||'The Stolen Red · Case closed')+(prize?'　+'+prize+' soldi':''),3.4)
+ if(!guided())hint((artJob()?.[2]||'The Stolen Red · Case closed')+(prize?'　+'+prize+' soldi':''),3.4)
 }
 function artTick(dt){
  portTick(dt)
@@ -2631,6 +2668,9 @@ function compareArt(msg='One study moves the right-hand red cloak to the middle.
 }
 function finishCase(report){
  caseFile.report=report;artNext(report?30:25);watch.hp=5;keep();applause();celebrate=time+5;phrase(1)
+ if(guided())return stepCard('Case closed','“You saved my purse and Caterina’s name,” says Marcello. A knock sounds at the door.','Find the visitor',()=>{
+  watch.clock=0;masks.length=0;chased=0;weather();keep();dismiss();yaw=heading=pi;look()
+ })
  modal('The Stolen Red','<small>CHAPTER II　◆　CASE CLOSED</small><p>“I was the buyer,” says Marcello. “I nearly paid a fortune. You saved my purse and Caterina’s name.”</p><p>'+(report?'The copyist prints your warning. No one buys the fake.':'Caterina signs both studies and hangs them side by side.')+'</p><p>A violin sounds in the street. A letter slides under your door. <em>For Don Antonio Vivaldi. Deliver by hand.</em> When you look outside, the musician is gone.</p><small>+'+(report?30:25)+' soldi　·　Framed print unlocked in your room</small>',[['View the print',()=>gallery(false)]],'Chapter III · Wake at dawn',()=>{watch.clock=0;masks.length=0;chased=0;weather();keep();dismiss();yaw=heading=pi;look();chime(165,.17,.17);chime(165,.17,.17,.26);hint('A knock! Speak to Luca in the green coat.',4)})
 }
 function artTalk(){
@@ -2638,9 +2678,13 @@ function artTalk(){
 
  switch(caseFile.step){
  case 0:return modal('Casa della Luna','<small>BIANCA　·　'+purse()+'</small><p>“I heard you play in the Piazza! Forty soldi gets you a bed, a key and a desk. A man in a blue coat has been asking for you.”</p>',ledger.cash<40?[['Play for rent',rentSong]]:[['Rent · 40 soldi',()=>{if(ledger.cash>=40){ledger.cash-=40;tilesOpen=null;artNext();hint('Room key! Walk through the open door.',4)}}]])
- case 1:return modal('The man in blue','<small>MARCELLO　·　ART COLLECTOR</small><p>“Somebody is selling a fake Titian. The courier tore up my only lead and ran for Rialto. See that red paper in the street? Catch it!”</p>',[['Take the job',()=>artNext()]])
+ case 1:
+ if(guided())return stepCard('Marcello','“Someone is selling a fake Titian. The courier tore up my only clue. Catch the red paper!”','Find the scrap',()=>artNext())
+ return modal('The man in blue','<small>MARCELLO　·　ART COLLECTOR</small><p>“Somebody is selling a fake Titian. The courier tore up my only lead and ran for Rialto. See that red paper in the street? Catch it!”</p>',[['Take the job',()=>artNext()]])
  case 5:return pigments()
- case 6:return modal('Caterina’s studio','<p>“A Titian? He died in 1576! I make studies of his paintings. Someone changed one while I was out.”</p><p>“Go to the Frari. Remember where Titian put the red. Whoever changed my work got it wrong.”</p>',[['Examine the original',()=>artNext()]])
+ case 6:
+ if(guided())return stepCard('Caterina','“Someone changed my copy of a Titian. Go to the Frari and look for the red in the original.”','Find the Frari',()=>artNext())
+ return modal('Caterina’s studio','<p>“A Titian? He died in 1576! I make studies of his paintings. Someone changed one while I was out.”</p><p>“Go to the Frari. Remember where Titian put the red. Whoever changed my work got it wrong.”</p>',[['Examine the original',()=>artNext()]])
  case 7:return gallery()
  case 8:return compareArt()
  case 9:return modal('A familiar seal','<p>Marcello spots the bill in your hand. “The seal is mine. I can explain. But first, what would you do about the fake?”</p>',[['Warn the market',()=>finishCase(true)],['Let Caterina sign it',()=>finishCase(false)]])
@@ -2734,7 +2778,8 @@ function shipNext(msg){
 
  cargo.n++;cargo.part=0;cargo.alert=0;cargo.water=0;carrierTime=time;toDock=-1;tracking=false;routeKey=''
  portSave();dismiss();directions(true);[392,587,784].forEach((f,i)=>chime(f,.44,.09,i*.13))
- hint(msg||portLabel(),4)
+ if(!guided())hint(msg||portLabel(),4)
+ else if(msg&&/bonus|Caught/.test(msg))hint(msg.split(' · ')[0],2)
 }
 function atPier(i){
  let rows=[]
@@ -2832,13 +2877,17 @@ function crest(i){
 }
 function tradeTalk(){
  switch(cargo.n){
- case 0:return modal('A knock at dawn','<small>LUCA　·　IMPORTER</small><p>“My Amsterdam shipment has vanished. Find four books of music and I’ll pay you 100 zecchini. The thief wears a red coat.”</p><p>“Take the bridge or use my gondola. The boatman is waiting just outside.”</p>',[['By gondola',()=>{shipNext();routeMode(0)}],['Walk over Rialto',()=>shipNext('Take the bridge · Find the red coat')]],'Later')
+ case 0:
+ if(guided())return stepCard('Luca','“My shipment of music is gone. Catch the thief in the red coat at the fish market!”','Find the thief',()=>shipNext())
+ return modal('A knock at dawn','<small>LUCA　·　IMPORTER</small><p>“My Amsterdam shipment has vanished. Find four books of music and I’ll pay you 100 zecchini. The thief wears a red coat.”</p><p>“Take the bridge or use my gondola. The boatman is waiting just outside.”</p>',[['By gondola',()=>{shipNext();routeMode(0)}],['Walk over Rialto',()=>shipNext('Take the bridge · Find the red coat')]],'Later')
  case 2:{
  const buySeal=price=>{ledger.cash-=price;cargo.choice=price;shipNext();modal('The broken seal','<p>“A white lion on a red sail. Find that boat beside Rialto Bridge.”</p><small>'+(price?'3 soldi paid · You kept the token':'Brass token traded · No money spent')+'</small>',[],'Head to the quay')}
+ if(guided())return stepCard('The spice trader','“I’ll trade your brass token for the shipping seal.”','Trade the token',()=>buySeal(0))
  return modal('Pepper and saffron','<p>“That token belongs to our guild. Trade it for this shipping seal, or pay three soldi to keep it.”</p>',[['Trade token',()=>buySeal(0)],...(ledger.cash>=3?[['Pay 3 soldi',()=>buySeal(3)]]:[])])
  }
  case 3:return modal('The wrong boat','<p>Three sails at the quay. Which one matches the seal?</p><div class="sails">'+[0,1,2].map(crest).join('')+'</div>', ['Red tower','Red lion','Blue lion'].map((s,i)=>[s,()=>{if(i!==1){chime(155,.3,.09);return hintBoat()}
- shipNext();if(living)return modal('The signed manifest','<p>“Take this to the fish market before the bell. Five extra soldi if you get there in 22 seconds.”</p>',[['On foot',()=>routeMode(-1)],['By gondola',()=>routeMode(2)]])
+ shipNext();if(guided())return stepCard('The signed manifest','“Take this to the fish market. I’ll pay extra if you make it in 22 seconds.”','Deliver the manifest')
+ if(living)return modal('The signed manifest','<p>“Take this to the fish market before the bell. Five extra soldi if you get there in 22 seconds.”</p>',[['On foot',()=>routeMode(-1)],['By gondola',()=>routeMode(2)]])
  modal('Beat the bell','<p>“Take this manifest to the fish market. Pass three flags within 22 seconds for a bonus. Choose your route.”</p>',[['Row the course',()=>{routeMode(2);hint('Board at Rialto Bridge · Choose Race through rings')}],['Run the quay',()=>{carrierTime=time;routeMode(-1)}]],'No rush')}]))
  case 5:return musicMarket()
  case 6:shipNext();yaw=heading=0;pitch=-.13;return hint('Water pouring in! Run straight out!',4)
@@ -2862,6 +2911,7 @@ function openMusic(){
 function finaleCargo(){
  cargo.coins=100;shipNext();applause();celebrate=time+9;concertUntil=time+40;soloUntil=-1
  if(!muted&&vol){tune(0);music.currentTime=0}
+ if(guided())return stepCard('The Four Seasons','Luca pays you 100 zecchini. As he opens the shipment, a violin begins to play.<br><br>'+currentStep().title,'Continue')
  modal('The Amsterdam Shipment','<small>CHAPTER III　◆　100 ZECCHINI</small><p>Luca cuts the string. A violin begins to play.</p><p><em>La primavera · L’estate<br>L’autunno · L’inverno</em></p><p>“You carried Vivaldi’s music right past his door! That letter in your pocket? Take it to the Pietà.”</p><small>The letter remains sealed. You have yet to meet the Red Priest.</small>',[['Open the music',openMusic]],'Explore Venice')
 }
 function watchman(i){return [-27+7*sin(time*1.24+i*pi*.62),78+i*6]}
@@ -3024,6 +3074,7 @@ function canalActors(){
 }
 const woodCrate='#906033'
 function dockSigns(){
+ if(guided()&&!afloat&&toDock<0)return
  if(!west||postcard)return
  fx.save();fx.font='bold 15px Georgia';fx.textAlign='center';fx.shadowBlur=4;fx.shadowColor='#042434'
  for(let [i,[a,b,name]] of docks.entries()){
@@ -3088,6 +3139,133 @@ function payLife(amount,trust=1,who=''){
  liveSave();for(let [i,f] of [523,659,784].entries())chime(f,.36,.084,i*.1)
 }
 function hungerLine(){return 'Day '+life.day+'　·　'+purse()+'　·　'+round(life.food)+'% full　·　★ '+life.rep}
+// Guided play derives the prompt, marker and interaction from the same saved progress.
+const guided=()=>living&&!life.explore
+const touchControls=()=>matchMedia('(pointer:coarse)').matches
+const walkHelp=()=>touchControls()?'Move with the left stick. Swipe to turn.':'Walk with WASD or the arrow keys. Drag to turn.'
+function stepCard(title,text,button,fn=dismiss){
+ $('notice').style.opacity=0
+ modal(title,'<p>'+text+'</p>',[],button,fn)
+}
+function taskSettings(){
+ modal('Settings','<small>'+hungerLine()+'</small>',[
+  ['How to walk',help],['Sound',tracks],['Camera',lenses],['Performance',performanceMenu],
+  ['Bag',satchel],['Hearts & tides',nightHelp],
+  ['Explore freely',()=>changeGuide(false)]
+ ],'Resume')
+}
+function changeGuide(on){
+ life.explore=!on
+ tracking=false;toDock=-1;routeKey='';life.nav=life.work?'task':null
+ dismiss();directions(true);liveSave();hud()
+ if(on)taskCard()
+}
+function taskCard(){
+ if(afloat)return boatGuide()
+ let {title,detail,action}=currentStep()
+ if(action&&title===action[0]&&!detail)detail=touchControls()?'Tap the button below.':'Select the button below or press E when walking.'
+ stepCard(title,detail||(action?'You’re close enough to do this now.':'Follow the gold trail. '+walkHelp()),action?action[0]:'Keep walking',action?action[1]:dismiss)
+ let link=document.createElement('button')
+ link.className='link settings';link.textContent='Settings';link.onclick=taskSettings;$('card').append(link)
+}
+function beginJob(i){
+ const [person,,,,,points]=landingJobs[i]
+ const lines=[
+  '“Run through the pigeons before they get into my flour. I’ll pay you two soldi and a loaf of bread.”',
+  '“Pick up the crate of oranges by my boat.”',
+  '“Take my hat to the listener with the gold marker. I’ll lend you my recorder when you’re done.”',
+  '“Please take this letter to Elena at the coffeehouse.”',
+  '“My basket split! Can you pick up the oranges?”',
+  '“Sweep the leaves off my terrace and I’ll make you some soup.”',
+  '“I left my purse by the north arcade. Will you find it for me?”',
+  '“Please find Pepe. He’s the little dog with a red collar.”',
+  '“Lucia broke a violin string. Take her this one.”'
+ ]
+ stepCard(person,lines[i],['Chase the pigeons','Find the crate','Pass the hat','Take the letter','Gather the oranges','Start sweeping','Find the purse','Find Pepe','Take the string'][i],()=>{
+  life.work={id:i,k:0,points:points.slice()};followLife('task')
+ })
+}
+function currentStep(){
+ const near=(p,r)=>hypot(x-p[0],z-p[1])<r
+ function walk(point,otherSide,title,detail,button,fn,r=3.6){
+  if(otherSide!==west){
+   let door=west?returnGate:gate,go=west?'Return to San Marco':'Walk through the clock tower'
+   return {point:door,title:go,detail:'Follow the gold trail to the archway.',action:near(door,4)?[west?'Return to San Marco':'Enter the Mercerie',()=>enterStreet(!west)]:null}
+  }
+  let here=fn&&near(point,r)
+  return {point:point.slice(0,2),title:here&&button.startsWith('Talk to ')?button:title,detail,action:here?[button,fn]:null}
+ }
+ function meet(i){
+  let [name,,,pay]=landingJobs[i],title=i===0?'Walk to Pietro the baker':i===2?'Find Lucia the musician':'Find '+name
+  let detail=i===0?'You’re hungry. Pietro has work for you on the quay.':i===2?'Lucia is playing the cello by the water.':'This job pays '+coinWord(pay)+'.'
+  return walk(landingJobs[i][2],false,title,detail+(jobHere(i)?'':' Follow the gold trail.'),'Talk to '+name,()=>beginJob(i),4.2)
+ }
+ if(tracking)return {point:nearestHaven().slice(0,2),title:'Find shelter',detail:'Follow the blue trail to '+nearestHaven()[2]+'.',action:['Resume task',()=>{tracking=false;routeKey='';dismiss();directions(true)}]}
+ if(afloat||(toDock>=0&&west))return {point:portGoal(),title:portLabel(),action:afloat||findDock()===toDock?shipAction():null}
+ if(life.work){
+  let {id,k,points}=life.work,j=workNow(),last=k===points.length-1
+  let title=last&&j[7]||j[6],detail=''
+  if(id===0)title='Run through the pigeons · '+(k+1)+' of 3'
+  if(id===4)title='Walk over the orange · '+(k+1)+' of 3'
+  if(id===2)title=last?'Return the hat to Lucia':'Collect a tip · '+(k+1)+' of 3'
+  if(id===5)title='Sweep the leaves · '+(k+1)+' of 3'
+  if(id===3)title='Deliver the letter to Elena'
+  if(id===8)title='Take the string to Lucia'
+  if(id===6&&k)title='Return the purse to Beatrice'
+  if(id===7&&k)title='Bring Pepe back to Tessa'
+  let auto=id===0||id===4
+  if(auto)detail='Walk right through the gold marker. '+walkHelp()
+  return walk(points[k],false,title,detail,last&&j[7]||j[6],auto?null:advanceWork,3.3)
+ }
+ // Never restart the opening for a player who already reached the later chapters.
+ if(!caseFile.step&&!life.done[0]&&!life.rep&&!life.lesson&&!life.equipped)return meet(0)
+ if(!caseFile.step&&(!life.lesson&&!life.equipped))return meet(2)
+ const busk=()=>({title:'Play a tune for tips',detail:'Tap the notes in order. The next note is gold.',action:['Play for tips',()=>playSet(0)]})
+ if(!caseFile.step&&!life.shows)return busk()
+ if((!caseFile.step&&ledger.cash<40)||(caseFile.step<=1&&!artKnown())){
+  let i=[8,6,7,3,5,4,1,0].find(i=>!life.done[i])
+  if(i!==undefined)return meet(i)
+  return busk()
+ }
+ if(!caseFile.step)return walk(spots.key,true,'Find Bianca at Casa della Luna','You’ve saved enough for a room of your own.','Talk to Bianca',()=>{
+  stepCard('Bianca','“Forty soldi buys you a room upstairs. Here’s the key.”','Buy the key · 40 soldi',()=>buyLife(40,()=>{
+   tilesOpen=null;life.friends.Bianca=1;artNext()
+  }))
+ },4.2)
+ if(!marketReady()){
+  let [a,b,title,,detail]=artJob(),auto=[2,3,4].includes(caseFile.step)
+  if(caseFile.step===1)title='Meet Marcello in your room'
+  if(caseFile.step===4)title='Catch the last scrap on Rialto'
+  if(caseFile.step===9)title='Take the bill to Marcello'
+  return walk([a,b],true,title,detail,title,auto?null:artTalk,4.2)
+ }
+ if(cargo.n<10){
+  let auto=[1,4,7,8].includes(cargo.n),title=portLabel()
+  let detail=trade[cargo.n][4]
+  if(cargo.n===1)detail='Catch the red coat circling the fish stalls.'
+  if(cargo.n===2)detail='Take the token to the spice trader.'
+  if(cargo.n===8)title='Pick up the music · '+(cargo.part+1)+' of 4'
+  return walk(streetTarget(),true,title,detail,trade[cargo.n][2],auto?null:tradeTalk,cargo.n===6?2.8:3.65)
+ }
+ if(life.stages===5)return {title:'Concert complete',detail:'Venice knows your name. You can now explore at your own pace.',action:['Explore Venice',()=>changeGuide(false)]}
+ function concert(n,detail){
+  let s=stages[n],title=['','Play at the osteria','Play at the coffeehouse','Play in the palazzo courtyard','Rehearse at the theatre','Play the bell tower concert'][n]
+  return walk(s[5],s[6],title,detail||'Follow the gold trail to your performance.','Perform here',()=>playSet(n),4.4)
+ }
+ let i=life.stages+1,tool=stages[i][3]
+ if(max(0,...life.tools)<tool){
+  if(ledger.cash<fees[tool]){
+   if(life.stages>=2)return concert(1+life.shows%2,'You need '+coinWord(fees[tool]-ledger.cash)+' more for a violin.')
+   return life.lesson||life.equipped?busk():meet(2)
+  }
+  return walk(spots.strings,false,'Visit Lorenzo for a '+(tool===1?'recorder':'violin'),'You’ve saved enough to buy your own instrument.','Buy '+(tool===1?'recorder':'violin')+' · '+fees[tool]+' soldi',()=>buyLife(fees[tool],()=>{
+   life.tools.push(tool);life.equipped=tool;life.lesson=true;routeKey='';dismiss();directions(true)
+  }))
+ }
+ if(!stageOpen(i))return busk()
+ return concert(i)
+}
+
 function activeDestination(){
  if(afloat||toDock>=0&&west)return [...portGoal(),true,portLabel()]
  let n=life.nav
@@ -3108,11 +3286,13 @@ function activeDestination(){
  return spots[n]||null
 }
 function liveTarget(){
+ if(guided())return currentStep().point||null
  let d=activeDestination()
  if(!d)return null
  return (d[2]===west?d:west?returnGate:gate).slice(0,2)
 }
 function liveLabel(){
+ if(guided())return currentStep().title
  let d=activeDestination()
  if(!d)return 'My Venice　·　'+(life.equipped?'Play music':life.rep?'Find work':'Look for work')
  if(d[2]!==west)return west?'Walk back to San Marco':'Through the clock tower'
@@ -3120,9 +3300,10 @@ function liveLabel(){
 }
 function followLife(n){
  life.nav=n;tracking=false;toDock=-1;routeKey='';dismiss();directions(true);liveSave()
- if(n!==null)hint('Gold trail · '+liveLabel(),3)
+ if(n!==null&&!guided())hint('Gold trail · '+liveLabel(),3)
 }
 function lifeBook(){
+ if(guided())return taskCard()
  if(afloat)return boatGuide()
  let choices=[]
  if(workNow())choices.push(['Current job',jobStatus])
@@ -3161,14 +3342,21 @@ function advanceWork(){
  const j=workNow(),id=life.work.id
  if(++life.work.k<j[5].length){
  if(id===7)pepePos=[x,z]
- chime(523+110*life.work.k,.31,.1);routeKey='';liveSave();hint(id===7?'Pepe is following you!':id===1?'Crate aboard · Follow the trail to Sandro':liveLabel(),2.6);return
+ chime(523+110*life.work.k,.31,.1);routeKey='';liveSave();if(guided()){directions(true);return}hint(id===7?'Pepe is following you!':id===1?'Crate aboard · Follow the trail to Sandro':liveLabel(),2.6);return
  }
  life.work=null;life.nav=null;routeKey='';path=[];pepePos=null
  life.done[id]=(life.done[id]||0)+1;life.ready[id]=life.age+45
- if(id===0)addGood('Pane')
- if(id===5)addGood('Zuppa di pesce')
+ if(id===0||id===5){
+  let food=id===0?'Pane':'Zuppa di pesce'
+  if(guided())eat(item(food));else addGood(food)
+ }
  if(id===2)life.lesson=true
  payLife(j[3],id===6?2:1,j[0]);celebrate=time+1.25
+ if(guided()){
+  directions(true)
+  let msg=['Pietro hands you a warm loaf. You eat every crumb.','Sandro takes the crate of oranges.','Lucia takes her hat and lends you a recorder.','Elena opens the letter.','Every orange is back in the basket.','Domenico brings you a bowl of hot soup. You eat it on the terrace.','Beatrice counts the coins and smiles.','Pepe jumps into Tessa’s arms.','Lucia fits the new string and plays a few notes.'][id]
+  return stepCard('+'+coinWord(j[3]),msg+'<br><br>'+currentStep().title,'Continue')
+ }
  const tips=['“That’s my flour saved! Take this loaf. The musicians by the water need help too.”','“Grazie! My friend Bianca has a room to rent past the clock tower.”','“You can hear where the tune goes. Try it with me. I’ll lend you my recorder.”','“Someone who carries a score this carefully might play here one day.”','“That’s the lot! You saved my morning.”','“The tables are ready. Eat before your soup goes cold.”','“Every coin is here! I’ll tell Marcello he can trust you.”','“Pepe! Oh, I thought I’d lost him. You’ve earned a place by our fire.”','“The violin sings again! Lorenzo lets beginners try his instruments.”']
  let meal=id===0?item('Pane'):id===5?item('Zuppa di pesce'):null
  let b=meal?[[id===0?'Eat the bread':'Eat the soup',()=>{useGood(meal);dismiss();hint('Fed · '+round(life.food)+'% full')}]]:[]
@@ -3277,11 +3465,15 @@ function playSet(i){
  payLife(amount,first?2:1,i>0?stages[i][4]:'Lucia');celebrate=time+2
  if(first&&i===5){showing=true;tower();return}
  applause()
+ if(guided()){
+  directions(true)
+  return stepCard('+'+coinWord(amount),currentStep().title,'Continue')
+ }
  modal('+'+coinWord(amount),'<small>'+life.shows+' shows · ★ '+life.rep+' · '+purse()+'</small><p>'+(familiar?'Try another corner for fresh ears and bigger tips. ':first?'You’re a '+stages[i][0].toLowerCase()+'! ':!errors?'Every note! ':'The crowd applauds. ')+(life.stages<5&&stageOpen(life.stages+1)?'Invitation · '+stages[life.stages+1][4]:'')+'</p>',[['Next performance',musicBook]],'Take a bow')
  }
  function paint(){
  let notes=seq.map((v,k)=>'<span style="display:inline-block;padding:5px;margin:2px;border-radius:5px;background:'+(k===pos?'#ffd577;color:#132f34':k<pos?'#1e665d;color:white':'#142f39;color:#fff')+'">'+v+'</span>').join('')
- modal(i<0?'Try the recorder':stages[i][4],'<small>'+instruments[inst]+' · Tap or type 1–5</small><p>'+notes+'</p><small>'+(errors?'Follow the gold note. Keep going.':'Listen, then play the melody.')+'</small>',[...[1,2,3,4,5].map(n=>[n+' · '+['D','E','F','G','A'][n-1],()=>tap(n)]),['Hear it',hear]],'Stop playing')
+ modal(i<0?'Try the recorder':guided()&&!i?'Play for tips':stages[i][4],'<small>'+instruments[inst]+' · Tap or type 1–5</small><p>'+notes+'</p><small>'+(errors?'Follow the gold note. Keep going.':'Listen, then play the melody.')+'</small>',[...[1,2,3,4,5].map(n=>[n+' · '+['D','E','F','G','A'][n-1],()=>tap(n)]),['Hear it',hear]],'Stop playing')
  recital=tap
  }
  paint();hear()
@@ -3289,14 +3481,14 @@ function playSet(i){
 function lifeTick(dt){
  life.age+=dt
  let prev=life.food;life.food=max(0,prev-dt*(moving?.098:.057))
- if(prev>=20&&life.food<20)hint('Hungry · Open your bag or find the bakery',4)
- if(!life.food&&prev)hint('Too hungry to sprint · Pietro pays in bread',5)
+ if(!guided()&&prev>=20&&life.food<20)hint('Hungry · Open your bag or find the bakery',4)
+ if(!guided()&&!life.food&&prev)hint('Too hungry to sprint · Pietro pays in bread',5)
  if(!freeNow()||west||!life.work)return
  let {id,k}=life.work,j=workNow()
  if(id===7&&k){pepePos??=[x,z];let dx=x-pepePos[0],dz=z-pepePos[1],r=hypot(dx,dz);if(r>1.2){pepePos[0]+=dx*dt*3;pepePos[1]+=dz*dt*3}}
  if(id===0||id===4){
  let pts=life.work.points,idx=pts.findIndex(([a,b],i)=>i>=k&&hypot(x-a,z-b)<(id===0?3.1:2.15))
- if(idx>=k){if(idx!==k){let old=pts[k];pts[k]=pts[idx];pts[idx]=old}
+ if(idx>=k&&(!guided()||idx===k)){if(idx!==k){let old=pts[k];pts[k]=pts[idx];pts[idx]=old}
  if(!id)for(let p of birds)if(hypot(p.a-x,p.b-z)<5)p.t=time;advanceWork()}
  }
 }
@@ -3369,6 +3561,7 @@ function lifeActors(){
  }
 }
 function lifeSigns(){
+ if(guided())return
  if(inside||west||postcard||overlook||intro>=0)return
  fx.save();fx.font='bold 14px Georgia';fx.textAlign='center'
  for(let [a,b,title] of [[-1,102,'Pietro · Baker'],[8,110,'Matteo · Wharf'],[-10,83,'Lucia · Music'],[-34,13,'Beatrice'],[-103,22,'Tessa · Tailor'],[-15,98,'Beds · 6'],[-47,9,'Carnival bells']]){
