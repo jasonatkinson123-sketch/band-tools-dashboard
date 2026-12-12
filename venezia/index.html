@@ -10,6 +10,18 @@ h1,h2,h3{font-family:Georgia,serif;font-weight:normal;margin:0}h1{font-size:clam
 @media(pointer:coarse),(max-width:760px){#joy,#jump{display:block}#controls{display:none}#act{bottom:25%;left:auto;right:4%;transform:none}#tune{bottom:8px;font-size:13px}#hud{padding:9px}#guide{top:auto;bottom:12%}#task{padding:9px 10px;font-size:13px;max-width:52vw}#region{font-size:10px}#nav button,#wallet{padding:7px 9px;min-height:36px;font-size:14px}#toast{top:30%;font-size:14px}.title #dialog .row{margin-top:10px}.title p{font-size:15px}.rule{margin:15px 0}}
 @media(max-width:560px){#modal.title{background:linear-gradient(0deg,#061931f5 0%,#09253cb0 50%,transparent 91%);align-items:end;padding:8vw 6vw}.title h1{font-size:21vw}.title #dialog .small{font-size:10px}.title .gold{padding:13px 19px}#nav{max-width:43vw}#guide{bottom:23%}#act{bottom:32%}#joy{width:92px;height:92px}#toast{top:25%}}
 @media(max-height:520px){#modal.title{padding:3vw}.title h1{font-size:58px}.title h3{font-size:28px}.title p{margin:10px 0}.title .gold{padding:10px 16px}#dialog{padding:15px}#dialog p{margin:9px auto}#dialog .row{margin-top:10px}.chart{width:45vh}#act{bottom:30%}#joy{width:86px;height:86px}}
+
+.code{display:block;width:100%;height:90px;font:16px/1.4 monospace;background:#061a2e;color:#fff5da;padding:12px;border:1px solid #e6bc6c;border-radius:8px;user-select:text;-webkit-user-select:text;resize:vertical}
+table{width:100%;font-size:14px;border-collapse:collapse}td,th{padding:6px 2px;border-bottom:1px solid #8299a844}#results{max-height:30vh;overflow:auto;touch-action:pan-y}
+.title #dialog{max-width:540px}.title #dialog .row{max-width:355px}.title #dialog .row button:nth-child(n+3){background:#0a203885;border-color:#fff4;font-size:13px;color:#fff1ca;padding:9px 13px}
+#tune{padding:5px 12px;background:#091e3699;border-radius:15px;font-size:15px;white-space:nowrap}
+#guide{top:26px}#hud #act{bottom:17%}#modal{overscroll-behavior:contain;touch-action:pan-y}
+@media(max-width:850px),(pointer:coarse){#guide{top:auto;bottom:14%}#hud #act{bottom:27%;max-width:48vw}#tune{font-size:12px;bottom:4px}#controls{display:none}}
+@media(max-width:560px){#hud #act{bottom:31%}#guide{bottom:23%}#toast{top:26%}.title #dialog .row{max-width:325px}}
+@media(max-height:500px){#hud #act{bottom:34%}#modal.title{padding:12px 4vw}.title #dialog p{margin:8px 0;font-size:14px}.title #dialog .row{max-width:540px;gap:5px}.title #dialog .row button{font-size:13px;padding:9px}.title #dialog .rule{margin:10px 0}}
+#baton{pointer-events:auto;position:absolute;top:54%;left:50%;transform:translate(-50%,-50%);width:max-content}
+@media(max-height:550px){#baton{top:35%}#guide{font-size:12px}#tune{bottom:3px}}
+@media(max-width:560px){.title #dialog .row button{font-size:14px;padding:11px 13px}.title #dialog .row{max-width:320px}}
 </style></head><body>
 <canvas id="world"></canvas><canvas id="fx"></canvas>
 <div class="screen" id="hud" hidden>
@@ -17,6 +29,6 @@ h1,h2,h3{font-family:Georgia,serif;font-weight:normal;margin:0}h1{font-size:clam
 <div id="guide"><span id="arrow">↑</span><span id="meters"></span></div><div id="toast" hidden aria-live="polite"></div><div id="tune"></div>
 <div id="controls">W A S D &nbsp; Move &nbsp; · &nbsp; ← → &nbsp; Turn &nbsp; · &nbsp; Shift &nbsp; Run &nbsp; · &nbsp; Space &nbsp; Jump &nbsp; · &nbsp; E &nbsp; Use &nbsp; · &nbsp; M &nbsp; Map</div>
 <div id="joy"><i></i></div><button id="jump">Jump</button><button id="act" class="gold" hidden></button></div>
-<div id="film" class="screen" hidden><div id="sub"></div><button id="skip">Skip</button></div>
+<div id="film" class="screen" hidden><div id="sub"></div><button id="baton" class="gold" hidden>Cue the orchestra · Space</button><button id="skip">Skip</button></div>
 <div id="modal" class="screen title"><div id="dialog"><div class="small">Venice &nbsp; • &nbsp; 1725</div><h1>Venezia</h1><h3>The Lost Seasons</h3><p>Opening the lagoon…</p></div></div>
-<script src="game.js"></script></body></html>
+<script src="lagoon.js"></script></body></html>
