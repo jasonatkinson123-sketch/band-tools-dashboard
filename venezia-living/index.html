@@ -449,11 +449,7 @@ function effect(){
  let w=innerWidth,h=innerHeight;
  fx.clearRect(0,0,w,h);fx.save();
  if(scene>0&&scene<4){fx.fillStyle=scene===3?'#0b2b49a1':scene===2?'#07153caa':'#b4d7fc22';fx.fillRect(0,0,w,h)}
- let light=point(camX+121,camY+87,camZ-315,.00005);
- if(light&&scene!==3&&scene!==2){let [a,b]=light;glow(a,b,h*.37,scene===1?'#e2fbff':'#ffb940');fx.fillStyle=scene===1?'#fffef2':'#ffeda8';fx.beginPath();fx.arc(a,b,h*.064,0,TAU);fx.fill()}
  if(scene===2&&!storm()){
- let moon=point(camX-112,camY+86,camZ-164,.00001)
- if(moon){let [u,v]=moon;glow(u,v,h*.22,'#c3e5ff');fx.fillStyle='#fff4cf';fx.beginPath();fx.arc(u,v,h*.039,0,TAU);fx.fill()}
  fx.fillStyle='#fff7d5';for(let j=0;j<115;j++){
  let a=j*2.4,p=point(camX+cos(a)*68,camY+13+(j*73)%51,camZ+sin(a)*68,.001);
  if(p){fx.globalAlpha=.37+.27*sin(j+time);fx.fillRect(p[0],p[1],2,2)}
