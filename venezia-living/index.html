@@ -57,6 +57,10 @@ nav{display:flex;align-items:center;gap:10px}#tools{display:flex;padding:3px 8px
 #quest{position:absolute;top:100px;left:24px;color:#ffe6a9;padding:10px 16px;font-size:16px;--base:#732c21}#notice{top:24%}
 @media(max-width:760px),(pointer:coarse){#quest{left:10px;top:74px;font-size:14px;padding:8px 11px}#notice{top:27%}#shops{left:auto;right:10px;bottom:155px}}
 @media(max-height:480px){#quest{top:70px}#shops{bottom:60px}#notice{top:36%}}
+#church{position:absolute;left:24px;top:152px;padding:9px 15px;font-size:16px;color:#ffe1aa}
+#tools button[hidden]{display:none!important}
+@media(max-width:760px),(pointer:coarse){#church{left:10px;top:116px;font-size:14px;padding:8px 11px}#notice{top:32%}}
+@media(max-height:480px){#church{top:112px;left:auto;right:10px}#notice{top:42%;max-width:56%}}
 </style></head><body>
 <canvas id="world"></canvas><canvas id="fx"></canvas><div id="paper" class="fill"></div><div id="flash" class="fill"></div>
 <div id="cover" class="fill"><main><h1 aria-label="Venezia">
@@ -78,7 +82,7 @@ nav{display:flex;align-items:center;gap:10px}#tools{display:flex;padding:3px 8px
 <button id="music" aria-label="Mute music" title="Music"><svg class="icon" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" fill="none"><path d="M9 18V6l11-3v13M9 9l11-3"/><ellipse cx="5.7" cy="18" rx="3.3" ry="2.5"/><ellipse cx="16.7" cy="16" rx="3.3" ry="2.5"/></svg></button>
 <button id="options" aria-label="Menu" title="Menu"><svg class="icon" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M2 5h20M2 12h20M2 19h20"/></svg></button></div>
 <button id="compass" aria-label="Face north" title="Face north"><svg id="dial" viewBox="-40 -40 80 80"></svg></button></nav>
-<button id="action" class="primary ticket" hidden></button><button class="ticket" id="quest">First quest</button><button class="ticket" id="shops">Shops</button><button id="book" class="ticket">Journal</button><div id="guide"></div><button class="ticket" id="song"></button><div id="notice" role="status"></div><div id="stick"><i></i></div><div id="ind" hidden></div></div><button id="return" hidden>Show controls</button>
+<button id="action" class="primary ticket" hidden></button><button class="ticket" hidden id="church">Enter Basilica</button><button class="ticket" id="quest">First quest</button><button class="ticket" id="shops">Shops</button><button id="book" class="ticket">Journal</button><div id="guide"></div><button class="ticket" id="song"></button><div id="notice" role="status"></div><div id="stick"><i></i></div><div id="ind" hidden></div></div><button id="return" hidden>Show controls</button>
 <div id="shade" class="fill" hidden><div id="card" class="ticket" role="dialog" aria-modal="true"></div></div>
 <script src="../venezia-studio/poster.js"></script><script>if(window.posterSource)document.getElementById("cover").style.backgroundImage="url("+window.posterSource+")"</script>
 <script src="../venezia-san-marco/art.js"></script><script src="../venezia-studio/sky.js"></script><script src="../venezia-studio/walls.js"></script><script>
@@ -134,7 +138,7 @@ function face(pts,color,tu=1,tv=1){
 }
 const scratchPoints=[], pool=Array.from({length:96},()=>[0,0,0,0,0]);function drawFace(q){
  let d=(q.x-camX)*sy-(q.z-camZ)*cy;
- if(q.range&&d>q.range)return;if(d< -q.pad||d>view+q.pad||abs((q.x-camX)*cy+(q.z-camZ)*sy)>max(0,d)*W/(2*F)+q.pad*2+8*abs(sp))return;
+ if(q.range&&d>q.range)return;if(!inside&&(d< -q.pad||d>view+q.pad||abs((q.x-camX)*cy+(q.z-camZ)*sy)>max(0,d)*W/(2*F)+q.pad*2+8*abs(sp)))return;
  let ps=scratchPoints;ps.length=0;let near=0,left=0,right=0,top=0,bottom=0,n=q.pts.length;
  for(let i=0;i<n;i++){
   let t=q.pts[i],p=pool[i]||[];let a=t[0]-camX,b=t[1]-camY,c=t[2]-camZ,k=a*sy-c*cy;p[0]=a*cy+c*sy;p[1]=k*sp-b*cp;p[2]=k*cp+b*sp;p[3]=t[3];p[4]=t[4];ps.push(p);
@@ -433,7 +437,7 @@ function effect(){
  atmosphere(w,h);let g=fx.createRadialGradient(w*.48,h*.39,min(h,w)*.23,w*.48,h*.43,h*.6+w*.315);g.addColorStop(0,'#44201200');g.addColorStop(1,'#05263872');fx.fillStyle=g;fx.fillRect(0,0,w,h);fx.restore()
 }
 let reflectWorld=[],cacheKey='',cacheZ,cacheColor;
-function render(){
+function render(){if(inside)return insideFrame();
  fog=rgb(colors[scene]);water=rgb(sea[scene]);
  let key=[W,H,camX,camY,camZ,sy,cy,sp,scene].join('/');
  if(cacheKey===key){depth.set(cacheZ);px.set(cacheColor)}
@@ -488,8 +492,8 @@ function update(dt){
  y=groundY(x,z);
  let travel=hypot(x-oldX,z-oldZ);
  moving+=min(1,dt*13)*(min(1,travel/dt*.39)-moving);walkPhase+=travel*3.27;
- if(walkPhase>steps){steps=walkPhase+pi*.93;let arch=z<north(x)+6||z>47&&abs(x)>17;chime(arch?190:122,.093,.052);if(arch)chime(184,.15,.022,.093)}
- if(time>bellAt){bellAt=time+29;let gain=2/(hypot(x+13,z-32)+12);chime(330,2.72,gain);chime(665,1.85,gain/3);chime(247,2.21,gain,.92)}
+ if(walkPhase>steps){steps=walkPhase+pi*.93;let arch=inside||z<north(x)+6||z>47&&abs(x)>17;chime(arch?190:122,.093,.052);if(arch)chime(184,.15,.022,.093)}
+ if(!inside&&time>bellAt){bellAt=time+29;let gain=2/(hypot(x+13,z-32)+12);chime(330,2.72,gain);chime(665,1.85,gain/3);chime(247,2.21,gain,.92)}
 }
 function look(){
  camYaw=yaw;let back=cameraMode===2?8.1:5.55;
@@ -521,21 +525,30 @@ $('compass').onclick=()=>{route=null;yaw=0;pitch=-.16;hint('North')};
 $('shade').onclick=e=>{if(e.target===$('shade'))dismiss()};
 addEventListener('keydown',e=>{
  let k=e.key.toLowerCase();
- if(mode==='walk'&&!paused&&intro>=0){skip();return}if(k==='escape'){if(paused)dismiss();else if(postcard)toggleHud();else if(mode==='walk')menu();return}
+ if(mode==='walk'&&!paused&&intro>=0){skip();return}if(k==='escape'){if(paused)dismiss();else if(postcard)toggleHud();else if(mode==='walk')inside?churchInfo():menu();return}
  if(mode!=='walk'||paused)return;
  if(k.startsWith('arrow')||k===' ')e.preventDefault();keys.add(k);
- if(!e.repeat){if(k==='e'||k===' '){interact();return}if(k==='q')questButton();if(k==='b')marketMenu();if(k==='j')journal();if(k==='m')map();if(k==='h')toggleHud();if(k==='v')cameraMode=(cameraMode+1)%3;if(k==='p')performanceMenu();if(k==='g')guide()}
+ if(!e.repeat&&inside){
+ if(k==='e'||k===' ')interact()
+ if(k==='h')toggleHud()
+ if(k==='m'||k==='j')churchInfo()
+ if(k==='p')performanceMenu()
+ if(k==='c')choirBus?stopChoirs():sing()
+ if(k==='x')toSquare()
+ return
+ }
+ if(!e.repeat){if(k==='i'&&intro<0)enterBasilica();if(k==='e'||k===' '){interact();return}if(k==='q')questButton();if(k==='b')marketMenu();if(k==='j')journal();if(k==='m')map();if(k==='h')toggleHud();if(k==='v')cameraMode=(cameraMode+1)%3;if(k==='p')performanceMenu();if(k==='g')guide()}
 });
 addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));
 let world=$('world'),stickPad=$('stick');
 world.onpointerdown=e=>{if(intro>=0){skip();return}world.setPointerCapture(e.pointerId);drag=[e.clientX,e.clientY];route=null;changeTime=time};
-world.onpointermove=e=>{if(!drag)return;yaw+=(e.clientX-drag[0])*.0052;pitch=clamp(pitch-(e.clientY-drag[1])*.0042, -1.35,1.36);drag=[e.clientX,e.clientY];changeTime=time};
+world.onpointermove=e=>{if(!drag)return;yaw+=(e.clientX-drag[0])*.0052;pitch=clamp(pitch-(e.clientY-drag[1])*.0042, -1.35,inside?1.56:1.36);drag=[e.clientX,e.clientY];changeTime=time};
 world.onlostpointercapture=()=>drag=null;
 function pad(e){
  let r=stickPad.getBoundingClientRect(),a=(e.clientX-r.left-r.width/2)/(r.width*.34),b=(e.clientY-r.top-r.height/2)/(r.height*.34),d=max(1,hypot(a,b));stick=[a/d,b/d];stickPad.firstChild.style.transform='translate('+stick[0]*r.width*.31+'px,'+stick[1]*r.height*.31+'px)'
 }
 stickPad.onpointerdown=e=>{stickPad.setPointerCapture(e.pointerId);pad(e)};stickPad.onpointermove=e=>{if(stickPad.hasPointerCapture(e.pointerId))pad(e)};stickPad.onlostpointercapture=()=>{stick=[0,0];stickPad.firstChild.style.transform=''};
-addEventListener('blur',clearInput);document.addEventListener('visibilitychange',()=>{clearInput();if(document.hidden){music.pause();if(ac)ac.suspend()}else if(mode==='walk'){if(ac)ac.resume();if(!muted)tune(track)}});
+addEventListener('blur',clearInput);document.addEventListener('visibilitychange',()=>{clearInput();if(document.hidden){music.pause();if(ac)ac.suspend()}else if(mode==='walk'){if(ac)ac.resume();if(!muted&&!inside)tune(track)}});
 $('dial').innerHTML='<circle r="33" fill="none" stroke="#f5be59" stroke-width=".9"/><circle r="29" stroke="#ffde86" stroke-dasharray="1 2.8" fill="none" stroke-width="3"/>'+Array.from({length:8},(_,i)=>'<g transform="rotate('+45*i+') scale('+(i%2?.65:1)+')"><path d="M0 -26L5 0H0Z" fill="#efac4a"/><path d="M0 -26L-5 0H0Z" fill="'+(i?'#fff0bc':'#ff4828')+'"/></g>').join('')+'<circle r="4" fill="#e64421" stroke="#ffe4a2"/><rect x="-7" y="-40" width="14" height="13" fill="#082e39"/><text text-anchor="middle" y="-28" font-size="14" fill="#ffeab2">N</text>';
 
 const north=a=>-32-a*.14,groundY=()=>0;
@@ -807,20 +820,20 @@ function restore(){
 }
 function save(){try{localStorage.setItem('living-voices-1',JSON.stringify({h:[...heard],c:[...collected]}))}catch{}}
 restore();
-function jumpTo(i){diners=null;meet=null;let p=views[i];overlook=seated=false;x=p[1];z=p[2];yaw=heading=p[3];pitch=i===2||i===3?.24:-.084;speed=moving=0;y=0;route=null;dismiss();$('flash').style.opacity=.42;requestAnimationFrame(()=>$('flash').style.opacity=0)}
+function jumpTo(i){endBasilica();diners=null;meet=null;let p=views[i];overlook=seated=false;x=p[1];z=p[2];yaw=heading=p[3];pitch=i===2||i===3?.24:-.084;speed=moving=0;y=0;route=null;dismiss();$('flash').style.opacity=.42;requestAnimationFrame(()=>$('flash').style.opacity=0)}
 function guide(){if(route!==null){route=null;dismiss();return}jumpTo(0);route=0;hint('Guided walk · Move to take control',3.2)}
 function help(){
- modal('Explore San Marco','<p>Walk with W A S D or the arrow keys. Hold Shift to run. Drag to look up and around. On touchscreens, use the left stick and swipe to look.</p><p>Find the four musicians. Press E or tap the prompt to collect their parts. Climb the bell tower to hear them play together.</p><small>M Map · J Journal · G Guided walk · H Hide controls · V Camera · P Performance · Esc Menu</small>',[],mode==='title'?'Back':'Resume')
+ modal('Explore San Marco','<p>Walk with W A S D or the arrow keys. Hold Shift to run. Drag to look up and around. On touchscreens, use the left stick and swipe to look.</p><p>Find the four musicians. Press E or tap the prompt to collect their parts. Climb the bell tower to hear them play together.</p><small>I Enter Basilica · X Exit Basilica · M Map · J Journal · G Guided walk · H Hide controls · V Camera · P Performance · Esc Menu</small>',[],mode==='title'?'Back':'Resume')
 }
 function menu(){
- modal('San Marco','<small>Venezia &nbsp; ◆ &nbsp; The four voices</small>',[['Shops & people',marketMenu],['Journal',journal],['Map',map],['How to play',help],[route===null?'Guided walk':'Stop tour',guide],['Camera',lenses],['Light & weather',lightMenu],['Sound',tracks],['Performance',performanceMenu],['Field notes',()=>window.open('../venezia-san-marco/notes.html','_blank')],['Title screen',title]])
+ modal('San Marco','<small>Venezia &nbsp; ◆ &nbsp; The four voices</small>',[['Enter Basilica',enterBasilica],['Shops & people',marketMenu],['Journal',journal],['Map',map],['How to play',help],[route===null?'Guided walk':'Stop tour',guide],['Camera',lenses],['Light & weather',lightMenu],['Sound',tracks],['Performance',performanceMenu],['Field notes',()=>window.open('../venezia-san-marco/notes.html','_blank')],['Title screen',title]])
 }
 function map(){
  let chart='<svg viewBox="-179 -56 290 207" style="width:100%;max-height:32vh" role="img" aria-label="Arcades surround the square. Four music notes mark the performers."><rect x="-179" y="-56" width="290" height="207" fill="#166772"/><path d="M-161 -18L30 -42V23H96V133H-69V56H-161Z" fill="#fee5ae"/><path fill="#c67349" d="M-161 -18L28 -42V-35L-154 -10V46H-20V122H-69V55H-161Z M22 -36H97V120H22Z M-20 25H-4V39H-20Z"/>';
  for(let [i,[n,a,b]]of views.entries())chart+='<circle cx="'+a+'" cy="'+b+'" r="7" fill="#123642"/><text x="'+a+'" y="'+(b+3.5)+'" font-size="10" fill="#fff0bc" text-anchor="middle">'+(i+1)+'</text>';
  for(let [i,[a,b]]of artists.entries())chart+='<text x="'+a+'" y="'+b+'" fill="'+(heard.has(i)?teal:red)+'" font-size="17">♫</text>';
  chart+='<circle cx="'+x+'" cy="'+z+'" r="4" stroke="white" stroke-width="1.5" fill="#d92314"/></svg>';
- modal('Piazza San Marco',chart+'<small>Red marks your position. Choose a view to travel.</small>',views.map(([name],i)=>[(i+1)+' · '+name,()=>jumpTo(i)]))
+ modal('Piazza San Marco',chart+'<small>Red marks your position. Choose a view to travel.</small>',[['Enter Basilica',enterBasilica]].concat(views.map(([name],i)=>[(i+1)+' · '+name,()=>jumpTo(i)])))
 }
 function visitPlayer(i){
  jumpTo(1);let [a,b]=artists[i];x=a;z=b+3.9;yaw=heading=0;pitch=-.135;route=null;
@@ -839,6 +852,9 @@ function tower(){
  if(heard.size===4){endShown=false;finale=time+14;hint('Four voices · The concert above Venice',5);performAll()}else hint('Above San Marco · Drag to look around',4)
 }
 function optionsHere(){
+ if(inside)return z>26.3&&abs(x)<3.4?['Exit to Piazza',toSquare]:['Look up',liftEyes]
+ if(intro<0&&!overlook&&!seated&&x>14&&abs(z)<6.2)return ['Enter Basilica',enterBasilica]
+
  if(intro>=0)return ['Skip arrival',skip];
  if(overlook)return ['Return to the square',()=>jumpTo(3)];
  let act=nearby();if(act&&(diners||meet!==null||shops.some(s=>s.name===act[0])||act[0].endsWith("Vivaldi")))return act;
@@ -851,7 +867,7 @@ function optionsHere(){
  return act||null
 }
 function interact(){let opt=optionsHere();if(opt){route=null;opt[1]()}}
-function step(dt){townTick(dt);
+function step(dt){if(inside)return insideStep(dt);townTick(dt);
  if(overlook&&finale>0&&time>finale&&!endShown){
  endShown=true;modal('The concert is complete','<p>Four players, one piece. You brought the sounds of San Marco together.</p><small>Cello · Violin · Recorder · Lute<br>Souvenirs found　'+collected.size+' / 6</small>',[['Play again',tower],['Return to the square',()=>jumpTo(3)]],'Enjoy the view')
  }
@@ -879,6 +895,9 @@ function step(dt){townTick(dt);
  ambient()
 }
 function hud(){
+ $('church').hidden=inside||intro>=0||overlook||seated||time-startAt>14&&x<2
+ if(inside)return insideHud()
+
  $('quest').hidden=intro>=0||seated||overlook
  $('quest').textContent=ledger.score===3?(heard.size===4?'Visit the tower ›':'Find the musicians ›'):(ledger.score===0?'First quest · ':'')+targets[ledger.score]+' ›'
  $('shops').textContent='◆ '+purse()+'　 Shops'
@@ -1062,7 +1081,7 @@ function marketBuild(){
  people.push({a,b,i:i+12,r:i%2?pi/2:-pi/2,t:0,wait:0,turn:0})
  }
 }
-function freePath(a,b){
+function freePath(a,b){if(inside)return churchFloor(a,b);
  if(!open(a,b)||shops.some(s=>abs(a-s.a)<.7&&hypot(a-s.a,b-s.b-(s.b>45?.93:1.41))<.67))return false
  if(route!==null)return true
  return !people.some(p=>abs(a-p.a)<.63&&hypot(a-p.a,b-p.b)<min(.63,hypot(x-p.a,z-p.b)))&&!artists.some(([u,v])=>hypot(a-u,b-v)<.67)&&!(ledger.score>=2&&hypot(a+42,b-18)<.68)
@@ -1309,6 +1328,304 @@ function readLine(i,line){
  let msg=new SpeechSynthesisUtterance(line);msg.voice=voices[i%voices.length];msg.rate=.91+(i%5)*.035;msg.pitch=.9+(i%4)*.067;synth.speak(msg)
 }
 
+let inside=false,sanctum=[],votives=[],churchReady=false,goldLoad=null,choirBus=null,choirTimer=0,choirBeat=-1,choirStart=0,choirMode=0,churchView=0
+const bays=[[0,20],[0,0],[-20,0],[20,0],[0,-20]]
+function goldImage(){
+ if(!goldLoad)goldLoad=new Promise((ok,no)=>{
+ if(window.goldSource){ok();return}
+ let script=document.createElement('script');script.src='gold.js';script.onload=ok;script.onerror=no;document.head.append(script)
+ }).then(()=>loadImage(window.goldSource)).catch(e=>{goldLoad=null;throw e})
+ return goldLoad
+}
+function buildChurch(pic){
+ let old=list;list=sanctum=[];votives=[]
+ const bronze='#87542c',umber='#311b1c',gold='#e5ad48',ivory='#ebc990',dark='#2d3936',wine='#61291e'
+ let [vault,icon,marquetry,figures]=[0,1,2,3].map(i=>material(512,(c,w)=>{
+ c.drawImage(pic,i%2*512+3,floor(i/2)*512+4,506,504,0,0,w,w)
+ c.fillStyle=i===2?'#260e0e6b':i===3?'#32120d44':'#52230612';c.fillRect(0,0,w,w)
+ },[25,39,49,54][i]))
+ const medallions=[0,1,2,3,4].map(i=>i===1?vault:material(512,(c,w)=>{
+ c.drawImage(pic,3,3,506,506,0,0,w,w)
+ c.translate(256,256)
+ let blue=['#18355b','#152039','#702d1b','#164144','#542941'][i]
+ function circle(r,col){c.fillStyle=col;c.beginPath();c.arc(0,0,r,0,TAU);c.fill()}
+ for(let [r,col] of [[123,umber],[120,gold],[115,blue],[107,ivory],[103,blue]])circle(r,col)
+ let n=[16,8,12,8,16][i]
+ for(let j=0;j<n;j++){
+ c.rotate(TAU/n);c.beginPath();c.moveTo(0,98);c.lineTo(15,55);c.lineTo(0,22);c.lineTo(-15,55);c.closePath();c.fillStyle=j%2?ivory:gold;c.fill()
+ c.save();c.translate(0,86);circle(4,umber);c.restore()
+ if(i===0){c.fillStyle='#f8cf76';c.fillRect(-2,121,4,103)}
+ }
+ circle(38,'#ffe5a5');circle(34,blue);c.fillStyle=gold;c.fillRect(-5,-28,10,56);c.fillRect(-24,-11,48,10)
+ for(let k=0;k<2400;k++){
+ let r=120*sqrt((k*17%2401)/2401),t=2.39996*k
+ c.fillStyle=k%2?'#200b0936':'#ffd8783d';c.fillRect(r*cos(t),r*sin(t),4,4)
+ }
+ },26))
+ const slabbed=material(256,(c,w)=>{
+ c.fillStyle='#704431';c.fillRect(0,0,w,w)
+ for(let i=0;i<4;i++){
+ c.save();c.translate(i*64,0);c.beginPath();c.rect(0,0,64,256);c.clip()
+ c.fillStyle=['#744938','#94816a','#485651','#9b6244'][i];c.fillRect(2,3,60,251)
+ for(let j=0;j<85;j++){
+ c.strokeStyle=j%3?'#16070624':'#ffeebc54';c.lineWidth=.3+(j%5)*.5;c.beginPath()
+ for(let k=0;k<=64;k++)c.lineTo(k,j*4-72+k*.72+3*sin(k*.3+j*.1)+7*cos(j*.13-k*.1)+sin(k+j))
+ c.stroke()}
+ c.restore()}
+ },40)
+ const glass=material(256,c=>{
+ c.fillStyle='#332222';c.fillRect(0,0,256,256)
+ for(let i=0;i<8;i++)for(let j=0;j<16;j++){
+ c.fillStyle=['#ffe198','#f9c762','#fff9c8','#ed9834'][(i*j+i+j)%4];c.fillRect(i*32+2,j*16+1,28,14)}
+ },48)
+ function column(a,b,h,r,col=dark){
+ cone(a,0,b,r*1.4,r*1.4,.33,ivory,10);cone(a,.33,b,r*1.25,r,.33,bronze,10)
+ cone(a,.65,b,r,r*.84,h-1.5,col,12)
+ cone(a,h-.93,b,r,r,.19,gold,10);cone(a,h-.75,b,r*.9,r*1.45,.56,ivory,10);box(a,h-.2,b,r*2.9,.22,r*2.9,gold)
+ }
+ function lantern(a,b,h){
+ bar([a,h+.7,b],[a,18.9,b],.021,umber,4)
+ cone(a,h-.36,b,.05,.46,.37,bronze);cone(a,h,b,.46,.3,.27,'#ffc158');cone(a,h+.27,b,.37,.09,.31,bronze)
+ votives.push([a,h+.17,b])
+ }
+ const centerFloor=material(512,(c,w)=>{
+ c.drawImage(pic,3,515,506,506,0,0,w,w)
+ let shade=c.createRadialGradient(256,256,16,256,256,317)
+ shade.addColorStop(0,'#ffce8133');shade.addColorStop(1,'#160a09ae');c.fillStyle=shade;c.fillRect(0,0,w,w)
+ },25)
+ function domeBay(a,b,id){
+ floorTile(a,b,20.01,20.01,0,id===1?centerFloor:marquetry,id===1?1:3,id===1?1:3)
+ let radius=id===1?9.9:9.48,ht=id===1?10:8
+ for(let i=0;i<32;i++){
+ let angle=TAU*i/32,t=angle+TAU/32
+ let P=(d,r,h)=>[a+cos(d)*r,h,b+sin(d)*r],outer=d=>P(d,10.04/max(abs(cos(d)),abs(sin(d))),17.6)
+ face([outer(angle),outer(t),P(t,radius,17.6),P(angle,radius,17.6)],'#aa6720')
+ function band(lo,hi,r,c){face([P(angle,r,hi),P(t,r,hi),P(t,r,lo),P(angle,r,lo)],c)}
+ band(17.59,20.05,radius,i%2?bronze:glass);band(17.45,17.8,radius-.06,gold);band(19.83,20.16,radius-.08,gold)
+ for(let j=0;j<8;j++){
+ let D=(k,q)=>P(k,radius*cos(q*pi/16),20+ht*sin(q*pi/16))
+ face([D(angle,j),D(t,j),D(t,j+1),D(angle,j+1)],medallions[id])
+ for(let p of list.at(-1).pts){let d=hypot(p[0]-a,p[2]-b),f=d<.001?0:253*2/pi*Math.asin(min(1,d/radius))/d;p[3]=256-(p[0]-a)*f;p[4]=256-(p[2]-b)*f}
+ }}
+ }
+ function portal(a,b,r,outer,kind){
+ let u=cos(r),v=sin(r),P=(l,h,d=0)=>[a+u*l-v*d,h,b+v*l+u*d]
+ function panel(l,m,lo,hi,d,c,n=1){face([P(l,hi,d),P(m,hi,d),P(m,lo,d),P(l,lo,d)],c,n)}
+ function arch(y,rad,thick,offset,dep,steps,base=0){
+ let A=(j,r,w)=>P(base+r*cos(j*pi/steps),y+r*sin(j*pi/steps),offset+w)
+ for(let j=0;j<steps;j++){
+ face([A(j,rad,0),A(j+1,rad,0),A(j+1,rad+thick,0),A(j,rad+thick,0)],j%2?gold:'#c0812b')
+ face([A(j,rad,0),A(j,rad,-dep),A(j+1,rad,-dep),A(j+1,rad,0)],j%2?bronze:'#694129')
+ if(!outer){let l=rad*cos(j*pi/steps),m=rad*cos((j+1)*pi/steps)
+ face([A(j,rad,-dep*.5),A(j+1,rad,-dep*.5),P(m,17.68),P(l,17.68)],j%2?'#b67b34':'#ad7230')}
+ }}
+ if(!outer){
+ for(let sign of [-1,1]){
+ panel(8.2*sign,10*sign,0,17.66,0,slabbed)
+ let [p,,q]=P(8.65*sign,0);column(p,q,8.65,.78,wine)
+ }
+ arch(8.62,8.19,.62,.63,1.26,24)
+ for(let j=0;j<24;j++){
+ let A=(t,w)=>P(8.2*cos(t*pi/24),8.62+8.2*sin(t*pi/24),w)
+ face([A(j,-.64),A(j+1,-.64),A(j+1,-.64).map((n,k)=>k===1?n+.62:n),A(j,-.64).map((n,k)=>k===1?n+.62:n)],gold)
+ }
+ return
+ }
+ panel(-10.1,10.1,0,8.4,0,slabbed,2)
+ panel(-10.1,10.1,8.4,17.7,0,figures,2)
+ for(let h of [.38,5.55,7.82,8.3,17.2])panel(-10,10,h,h+.22,.12,h===7.82?umber:gold)
+ if(kind==='altar'){
+ panel(-6.8,6.8,4.15,17.58,.16,icon)
+ for(let s of [-1,1])panel(6.8*s,7.14*s,4,17.58,.2,gold)
+ }else{
+ for(let j=-2;j<=2;j++){
+ let l=j*3.75
+ panel(l-1.5,l+1.5,.32,5.33,.16,umber)
+ if(kind==='door'&&j===0){
+ panel(-1.42,1.42,.02,5.3,.23,'#744025')
+ for(let t of [-1.32,0,1.32])panel(t-.04,t+.04,.03,5.3,.25,gold)
+ for(let t of [1.2,3.9])panel(-1.4,1.4,t,t+.14,.26,bronze)
+ }else{
+ panel(l-1.22,l+1.22,.6,5.04,.22,j%2?slabbed:figures)
+ }
+ panel(l-1.28,l+1.28,5.61,7.03,.18,glass)
+ arch(5.36,1.63,.18,.51,.32,10,l)
+ }
+ for(let j=0;j<=5;j++){let [p,,q]=P(-9.375+j*3.75,0,.57);column(p,q,5.43,.31,j%2?dark:wine)}
+ }
+ }
+ bays.forEach(([a,b],i)=>{
+ domeBay(a,b,i)
+ for(let j=0;j<4;j++){
+ let r=j*pi/2,p=a+10*sin(r),q=b-10*cos(r)
+ if((!i&&j===0)||i===1)continue
+ if(abs(p)+abs(q)===10||abs(abs(p)+abs(q)-10)<.01){portal(p,q,r,false);continue}
+ portal(p,q,r,true,i===0&&j===2?'door':i===4&&j===0?'altar':'')
+ }
+ })
+ portal(0,10,pi,false)
+ for(let s of [-1,1])for(let t of [-1,1]){
+ let a=s*9.45,b=t*9.45
+ box(a,0,b,2.45,17.61,2.45,bronze)
+ column(a-s*.96,b-t*.92,8.68,.69,dark)
+ lantern(s*5.85,t*7.3,6.3)
+ }
+ for(let s of [-1,1]){
+ for(let t of [13,19,25])lantern(s*6.8,t,4.7)
+ let a=8.28*s
+ box(a,5,-16.4,3,.55,8.2,umber);box(a,5.5,-16.4,3,.23,8.3,gold)
+ box(a,5.7,-16.4,2.6,7,7.8,wine)
+ for(let j=-9;j<=9;j++){
+ let h=3.6+1.7*cos(j*.71)+.85*abs(j)/9
+ cone(6.86*s,6.3,-16.4+j*.39,.175,.175,h,'#ffc968',7)
+ }
+ }
+ {
+ for(let j=-3;j<=3;j++)column(j*2.32,-12,3.74,.155,ivory)
+ box(0,3.74,-12,16.8,.38,.62,ivory)
+ for(let j=-6;j<=6;j++)if(j){
+ let p=j*1.29
+ cone(p,4.12,-12,.38,.18,1.05,ivory,6);oval(p,5.16,-12,.184,.36,ivory,6)
+ }
+ }
+ box(0,4.12,-12,.19,3.24,.22,umber);box(0,6.44,-12,1.86,.18,.22,umber)
+ for(let j=0;j<3;j++)box(0,.17*j,-22,9-j,.18,8-j,ivory)
+ for(let a of [-3,3])for(let b of [-24,-19])column(a,b,5.6,.28,wine)
+ box(0,5.58,-21.5,7.4,.49,6.28,gold)
+ cone(0,6,-21.5,3.3,.31,2.04,bronze,12)
+ box(0,.54,-21,4.6,1.6,2.5,ivory);wall(-2.28,-19.73,2.28,-19.73,.57,2.03,figures)
+ for(let s of [-1,1])for(let i=0;i<4;i++){
+ let a=s*(2+i*.72),h=1.68+.11*i
+ cone(a,0,-11.35,.14,.073,h,bronze,6);cone(a,h,-11.35,.075,.075,.63,ivory);cone(a,h+.63,-11.35,.067,0,.27,'#fff9c6')
+ votives.push([a,h+.73,-11.35])
+ }
+ for(let q of list){
+ q.high=q.pts.reduce((n,t)=>n+t[1],0)/q.pts.length
+ q.radius=Math.max(...q.pts.map(p=>hypot(p[0]-q.x,p[1]-q.high,p[2]-q.z)))+.05
+ }
+ list=old;churchReady=true
+}
+function churchFloor(a,b){
+ if(b< -10.15)return false
+ if(!(abs(a)<8.97&&b<28.98||abs(a)<28.98&&abs(b)<8.97))return false
+ if(abs(abs(b)-10)<1.94&&abs(a)>7.42||abs(abs(a)-10)<1.94&&abs(b)>7.42)return false
+ if(abs(a)>7.95&&abs(abs(b)-10)<1.3||abs(b)>7.95&&abs(abs(a)-10)<1.3)return false
+ return true
+}
+function insideFrame(){
+ fog=rgb('#542815')
+ let key=['basilica',W,H,camX,camY,camZ,sy,cy,sp].join('/')
+ if(key!==cacheKey){
+ depth.fill(0);px.fill(rgb('#522c1b'));for(let q of sanctum){
+ let a=q.x-camX,b=q.high-camY,c=q.z-camZ,k=a*sy-c*cy,d=k*cp+b*sp,r=q.radius
+ if(d+r<.18||abs(a*cy+c*sy)>W*.5/F*(d+r)+r||abs(k*sp-b*cp)>H*.54/F*(d+r)+r)continue
+ drawFace(q)
+ }
+ if(!cacheZ||cacheZ.length!==depth.length){cacheZ=new Float32Array(W*H);cacheColor=new Uint32Array(W*H)}
+ cacheZ.set(depth);cacheColor.set(px);cacheKey=key
+ }
+ else{depth.set(cacheZ);px.set(cacheColor)}
+ ctx.putImageData(img,0,0)
+ let w=innerWidth,h=innerHeight;fx.clearRect(0,0,w,h);fx.save()
+ for(let [a,b,c] of votives){let p=point(a,b,c,.002);if(p)glow(p[0],p[1],min(105,p[2]*(1.27+.08*sin(time*5+a))),'#ffb231')}
+ let g=fx.createRadialGradient(w*.5,h*.47,h*.21,w*.5,h*.5,h*.63+w*.26);g.addColorStop(0,'#ffe19c04');g.addColorStop(1,'#170811ad');fx.fillStyle=g;fx.fillRect(0,0,w,h);fx.restore()
+}
+function beginBasilica(){
+ jumpTo(1);inside=true;cacheKey='';churchView=0
+ x=0;z=25.2;yaw=heading=0;pitch=.195
+ music.pause();if(wind){coast.gain.value=wind.gain.value=0}
+ $('song').textContent='♫  Hear two choirs';$('light').hidden=$('lens').hidden=true
+ hint('Walk toward the gold screen · Drag to look around',4)
+}
+async function enterBasilica(){
+ if(churchReady)return beginBasilica()
+
+ modal('San Marco','<p>Opening the bronze doors…</p>',[],'Stay outside')
+ let card=$('card').firstChild
+ try{let im=await goldImage()
+ if(!paused||$('card').firstChild!==card)return
+ buildChurch(im);beginBasilica()
+ }catch(e){console.error(e);if(paused&&$('card').firstChild===card)modal('San Marco','<p>The mosaics could not load.</p>',[['Try again',enterBasilica]])}
+}
+function endBasilica(){
+ if(!inside)return
+ stopChoirs();inside=false;cacheKey='';$('light').hidden=$('lens').hidden=false
+ if(mode==='walk')tune(track)
+}
+function toSquare(){
+ jumpTo(1);x=17;z=0;yaw=heading=-pi/2;pitch=-.09;hint('Piazza San Marco',2)
+}
+function liftEyes(){
+ pitch=pitch>1?.12:1.52
+}
+function churchInfo(){
+ modal('Basilica di San Marco','<small>Venezia · A musical walk</small><p>Stand where the two arms of the church cross and look straight up. The golden dome curves around you.</p><p>Listen for two groups trading a phrase. In Venice this practice was called <i>cori spezzati</i>, or divided choirs. Turn around and hear them switch sides.</p><small>Original music with synthesized voices. The five-domed plan is simplified. The mosaics, organ galleries and lighting are artistic interpretations.</small>',[['Under the dome',()=>{dismiss();x=z=yaw=0;pitch=1.52}],['Hear two choirs',()=>{dismiss();sing(0)}],['Play left group',()=>{dismiss();sing(-1)}],['Play right group',()=>{dismiss();sing(1)}],[muted?'Sound on':'Mute',()=>{muteChurch();churchInfo()}],['Performance',performanceMenu],['Exit to Piazza',toSquare],['Hide controls',()=>{dismiss();if(!postcard)toggleHud()}]])
+}
+function muteChurch(){muted=!muted;musicState();if(muted)stopChoirs();$('song').textContent='♫  Hear two choirs'}
+function stopChoirs(){
+ if(choirBus){choirBus.gain.setTargetAtTime(0,ac.currentTime,.035);let b=choirBus;setTimeout(()=>b.disconnect(),300);choirBus=null}
+ choirBeat=-1;choirTimer=0
+}
+function sing(part=0){
+ if(!ac){hint('Audio unavailable on this device');return}
+ ac.resume();stopChoirs();muted=false;musicState()
+ choirBus=ac.createGain();choirBus.gain.value=.48;choirBus.connect(ac.destination)
+ let echo=ac.createDelay(1),echo2=ac.createDelay(1),feedback=ac.createGain(),damp=ac.createBiquadFilter()
+ echo.delayTime.value=.173;echo2.delayTime.value=.107;feedback.gain.value=.52;damp.frequency.value=1900
+ echo.connect(damp);damp.connect(feedback);feedback.connect(echo2);echo2.connect(echo);feedback.connect(choirBus)
+ choirMode=part;choirStart=ac.currentTime+.06
+ let chords=[[50,57,65,69],[53,60,65,72],[48,55,64,67],[50,57,65,69],[55,58,62,70],[53,60,65,69],[45,57,64,73],[50,57,65,74],[46,53,62,70],[48,55,64,72],[45,52,61,69],[50,57,66,74]]
+ let sides=[-1,1].map(side=>{let p=ac.createStereoPanner();p.connect(choirBus);p.connect(echo);return p})
+ choirBus.sides=sides
+ chords.forEach((notes,k)=>{
+ for(let l=0;l<2;l++){
+ if(part&&part!==2*l-1||!part&&k<8&&l!==floor(k/4))continue
+ for(let j=0;j<4;j++){
+ let t=choirStart+k*.87+j*.013,d=k===11?2.95:1.02
+ let amp=ac.createGain(),o=ac.createOscillator(),filter=ac.createBiquadFilter()
+ o.type='triangle';o.frequency.value=440*2**((notes[j]-69)/12)*(l?1.002:.998)
+ filter.type='lowpass';filter.frequency.value=960
+ amp.gain.setValueAtTime(.00001,t);amp.gain.exponentialRampToValueAtTime(.059,t+.16);amp.gain.setValueAtTime(.052,t+d-.24);amp.gain.exponentialRampToValueAtTime(.00001,t+d+.24)
+ o.connect(filter);filter.connect(amp);amp.connect(sides[l]);o.start(t);o.stop(t+d+.3)
+ }
+ }
+ })
+ choirTimer=choirStart+14.6;choirBeat=-1;choirStep()
+}
+function choirStep(){
+ if(!choirBus)return
+ if(ac.currentTime>choirTimer){stopChoirs();return}
+ for(let i=0;i<2;i++){
+ let u=(i?8:-8)-x,v=-14-z
+ choirBus.sides[i].pan.setTargetAtTime(clamp((u*cos(yaw)+v*sin(yaw))/hypot(u,v)*2.6,-.92,.92),ac.currentTime,.06)
+ }
+ let beat=floor(max(0,ac.currentTime-choirStart)/3.48)
+ if(beat!==choirBeat){
+ choirBeat=beat;hint(choirMode?(choirMode<0?'Choir I':'Choir II'):['Choir I · Call','Choir II · Answer','Both choirs','Both choirs'][beat]||'Listen to the echo',2.4)
+ }
+}
+function insideStep(dt){
+ update(dt);camYaw=yaw;hideHero=true;camera(x,1.65,z,yaw,pitch);choirStep()
+}
+function insideHud(){
+ $('shops').hidden=false;$('shops').textContent='‹ Exit to Piazza'
+ $('quest').hidden=true;$('guide').style.opacity=0
+ $('place').textContent='San Marco';$('area').textContent=abs(x)>10?'Transept':z>10?'Nave':z< -7?'Sanctuary screen':'Crossing'
+ $('dial').style.transform='rotate('+(-camYaw)+'rad)'
+ $('book').textContent='Basilica guide'
+ $('song').textContent=choirBus?'♫  Stop choirs':'♫  Hear two choirs'
+ $('action').hidden=false;$('action').textContent=z>26.3&&abs(x)<3.4?'Exit to Piazza':pitch>1?'Look ahead':'Look up'
+ if(time>toastAt)$('notice').style.opacity=0
+ if(postcard)$('return').style.opacity=time-changeTime>2?'0':'.9'
+}
+
+$('church').onclick=enterBasilica
+$('district').onclick=()=>inside?churchInfo():map()
+$('options').onclick=()=>inside?churchInfo():menu()
+$('shops').onclick=()=>inside?toSquare():marketMenu()
+$('book').onclick=()=>inside?churchInfo():journal()
+$('song').onclick=()=>inside?(choirBus?stopChoirs():sing()):tracks()
+$('music').onclick=()=>{if(inside){muteChurch();return}muted=!muted;music.muted=muted;if(muted)music.pause();else tune(track);musicState()}
 Promise.all([images(),decorate()]).then(()=>{square();surrounds();marketBuild();ready=true;$('direct').disabled=false;$('begin').disabled=false;$('loading').textContent='Arrive by gondola'}).catch(err=>{console.error(err);$('loading').textContent='Reload';$('begin').disabled=false;$('begin').onclick=()=>location.reload()})
 
 
