@@ -451,7 +451,7 @@ function effect(){
  if(scene>0&&scene<4){fx.fillStyle=scene===3?'#0b2b49a1':scene===2?'#07153caa':'#b4d7fc22';fx.fillRect(0,0,w,h)}
  let light=point(camX+121,camY+87,camZ-315,.00005);
  if(light&&scene!==3&&scene!==2){let [a,b]=light;glow(a,b,h*.37,scene===1?'#e2fbff':'#ffb940');fx.fillStyle=scene===1?'#fffef2':'#ffeda8';fx.beginPath();fx.arc(a,b,h*.064,0,TAU);fx.fill()}
- if(scene===2){
+ if(scene===2&&!storm()){
  let moon=point(camX-112,camY+86,camZ-164,.00001)
  if(moon){let [u,v]=moon;glow(u,v,h*.22,'#c3e5ff');fx.fillStyle='#fff4cf';fx.beginPath();fx.arc(u,v,h*.039,0,TAU);fx.fill()}
  fx.fillStyle='#fff7d5';for(let j=0;j<115;j++){
@@ -464,7 +464,7 @@ function effect(){
  }
  for(let i=0;i<6;i++){let t=time*.066+i*.217,a=camX+sin(t)*31,c=camZ-cos(t)*31,p=point(a,camY+8+sin(time*.6+i)*2,c,.001);
  if(!p)continue;let [u,v,k]=p;fx.fillStyle=black;fx.beginPath();fx.moveTo(u-k*.47,v-k*.15*cos(time*4+i));fx.quadraticCurveTo(u-k*.16,v-k*.14,u,v);fx.quadraticCurveTo(u+k*.16,v-k*.14,u+k*.47,v-k*.15*cos(time*4+i));fx.lineTo(u,v+k*.085);fx.fill()}
- if(scene===3){
+ if(scene===3||storm()){
  fx.strokeStyle='#d7f7ff80';fx.lineWidth=1.1;fx.beginPath();
  for(let i=0;i<390;i++){
  let speed=460+i%7*62,u=((i*317.29-time*speed*.32-camYaw*255)%w+w)%w,v=(i*79.16+time*speed)%h;
@@ -473,7 +473,7 @@ function effect(){
  fx.stroke()
  }
  if(scene===1){fx.fillStyle='#f9ffffd9';for(let i=0;i<200;i++){let u=((i*331.1+sin(time+i)*26-time*11-camYaw*185)%w+w)%w,v=(i*111.42+(23+i%49)*time)%h;fx.beginPath();fx.arc(u,v,.7+i%3,0,TAU);fx.fill()}}
- atmosphere(w,h);twilight(w,h);goldTrail(w,h);let g=fx.createRadialGradient(w*.48,h*.39,min(h,w)*.23,w*.48,h*.43,h*.6+w*.315);g.addColorStop(0,'#44201200');g.addColorStop(1,'#05263872');fx.fillStyle=g;fx.fillRect(0,0,w,h);fx.restore()
+ atmosphere(w,h);twilight(w,h);tideLight();goldTrail(w,h);let g=fx.createRadialGradient(w*.48,h*.39,min(h,w)*.23,w*.48,h*.43,h*.6+w*.315);g.addColorStop(0,'#44201200');g.addColorStop(1,'#05263872');fx.fillStyle=g;fx.fillRect(0,0,w,h);fx.restore()
 }
 let reflectWorld=[],cacheKey='',cacheZ,cacheColor;
 function render(){if(inside)return insideFrame();
@@ -485,7 +485,7 @@ function render(){if(inside)return insideFrame();
  if(!cacheZ||cacheZ.length!==depth.length){cacheZ=new Float32Array(W*H);cacheColor=new Uint32Array(W*H)}
  cacheZ.set(depth);cacheColor.set(px);cacheKey=key
  }
- alive();draw(dynamic);lagoon();ctx.putImageData(img,0,0);effect()
+ alive();draw(dynamic);lagoon();floodPlane();ctx.putImageData(img,0,0);effect()
 }
 
 let keys=new Set(),stick=[0,0],drag=null,route=null,paused=false,changeTime=0;
@@ -524,6 +524,7 @@ function update(dt){
  if(hypot(a-x,b-z)<.48){route++;if(route===stroll.length){route=null;hint('Welcome to San Marco')}}
  }
  let power=hypot(dx,dz),desired=min(1,power)*(route!==null?2.9:(keys.has('shift')||hypot(...stick)>.84&&afterDark())?6.55:3.89)*(watch.boost>0?1.55:1);
+ if(wetFeet())desired=wading()?min(2.62,desired*.66):desired*.83;
  if(power>.04){let a=Math.atan2(dx,-dz);heading+=Math.atan2(sin(a-heading),cos(a-heading))*min(1,dt*15)}
  speed+=min(1,dt*13)*(desired-speed);let da=power>.03?dx/power:sin(heading),db=power>.03?dz/power:-cos(heading);
  let n=max(1,Math.ceil(speed*dt/.12)),p=speed*dt/n,oldX=x,oldZ=z;
@@ -531,7 +532,7 @@ function update(dt){
  y=groundY(x,z);
  let travel=hypot(x-oldX,z-oldZ);
  moving+=min(1,dt*13)*(min(1,travel/dt*.39)-moving);walkPhase+=travel*3.27;
- if(walkPhase>steps){steps=walkPhase+pi*.93;let arch=inside||z<north(x)+6||z>47&&abs(x)>17;chime(arch?190:122,.093,.052);if(arch)chime(184,.15,.022,.093)}
+ if(walkPhase>steps){steps=walkPhase+pi*.93;if(wetFeet())splash();let arch=inside||z<north(x)+6||z>47&&abs(x)>17;chime(arch?190:122,.093,.052);if(arch)chime(184,.15,.022,.093)}
  if(!inside&&!afterDark()&&!warning()&&time>bellAt){bellAt=time+29;let gain=2/(hypot(x+13,z-32)+12);chime(330,2.72,gain);chime(665,1.85,gain/3);chime(247,2.21,gain,.92)}
 }
 function look(){
@@ -722,7 +723,7 @@ function square(){
  }
  for(let [a,b]of [[-95,39],[-51,-17],[-31,39],[17,96],[-16,72],[-135,-6]]){urn(a,b)}
  for(let [a,b] of seats){box(a,.46,b,3,.24,.88,'#77442c');for(let j of [-1,1])box(a+j,0,b,.3,.52,.69,black);obstacle(a,b,3,.88)}
- for(let [a,b] of [[-74,34],[-82,34],[-90,34],[-111,1],[16,76],[-15,94]]){
+ for(let [a,b] of outdoorStalls){
  box(a,0,b,4,1.02,1.7,'#8c4e35');obstacle(a,b,4,1.7);
  for(let s of [-1,1])cone(a+1.91*s,1,b,.055,.057,1.79,shade,4);
  face([[a-2.37,2.54,b-1.63],[a+2.37,2.54,b-1.63],[a+2.37,3.03,b+.93],[a-2.37,3.03,b+.93]],clothTile);
@@ -817,7 +818,7 @@ function alive(){
  list=dynamic=[];
  if(!hideHero&&intro<0&&!overlook&&!seated)cloth(x,y,z,heading,1,walkPhase,moving);
  for(let i=0;i<artists.length;i++){let [a,b]=artists[i];human(a,b,Math.atan2(x-a,b-z),[4,6,3,7][i],0,i)}
- showTown();props();nightActors();
+ showTown();props();nightActors();tideProps();
  for(let i=0;i<prizes.length;i++){
  let [a,b]=prizes[i];if(collected.has(i)||hypot(a-camX,b-camZ)>95)continue;
  let v=1+.15*sin(time*2+i);
@@ -829,7 +830,7 @@ function alive(){
  if(quality<.54&&hypot(camX-p.a,camZ-p.b)>24)continue
  if(hypot(camX-p.a,camZ-p.b)>55)continue;
  if(time-p.t>5&&hypot(x-p.a,z-p.b)<2.85){p.t=time;if(time>coo){chime(570,.29,.018);coo=time+.6}}
- let q=clamp((time-p.t)/4,0,1),f=sin(q*pi),a=p.a+f*5,b=p.b+f*3,h=f*3.8+.05;
+ let q=clamp((time-p.t)/4,0,1),f=sin(q*pi),a=p.a+f*5,b=p.b+f*3,h=f*3.8+.05+seaHeight();
  oval(a,h,b,.15,.22,'#405666',5,.69);cone(a+.11,h+.18,b,.074,.067,.12,black,5);
  if(f>.03)for(let s of [-1,1])face([[a-.11,h+.13,b],[a+.08,h+.16,b],[a-.15,h+.22+.22*sin(time*14),b+s*.39]],'#9eafb3')
  }
@@ -862,7 +863,7 @@ function save(){try{localStorage.setItem('living-voices-1',JSON.stringify({h:[..
 restore();
 function jumpTo(i){endBasilica();diners=null;meet=null;let p=views[i];overlook=seated=false;x=p[1];z=p[2];yaw=heading=p[3];pitch=i===2||i===3?.24:-.084;speed=moving=0;y=0;route=null;dismiss();$('flash').style.opacity=.42;requestAnimationFrame(()=>$('flash').style.opacity=0)}
 function lightMenu(){
- modal('Weather','<p>The sun sets automatically. Weather choices apply during daylight.</p>',[null,1,3,6].map(i=>[i===null?'Clear':skies[i],()=>{daylight=i;weather();dismiss()},daylight===i]))
+ modal('Weather','<p>Weather choices apply in daylight after the tide falls. Open your hearts menu to start acqua alta.</p>',[null,1,3,6].map(i=>[i===null?'Clear':skies[i],()=>{daylight=i;weather();dismiss()},daylight===i]))
 }
 function skip(){startWalk()}
 function optionsHere(){
@@ -937,12 +938,12 @@ const songs=[['Spring','spring-1-allegro'],['Summer','summer-3-presto'],['Autumn
 let music=new Audio(),fxVol=.58,streets=.62,coast=null,wind=null,nextPhrase=0,soloUntil=-1,prevBeat=-1,voiceGain;
 music.loop=true;
 function musicState(){
- $('song').textContent=muted?'Sound off':vol?'♫  Vivaldi · '+songs[track][0]:'♫  Street musicians';
+ $('song').textContent=muted?'Sound off':vol?'♫  Vivaldi · '+(storm()?'Summer · Presto':songs[track][0]):'♫  Street musicians';
  $('music').setAttribute('aria-label',muted?'Sound on':'Mute sound');$('music').style.opacity=muted?.42:1;
  if(voiceGain)voiceGain.gain.value=muted?0:1
 }
 function tune(i){
- track=i;musicState();music.muted=muted;music.volume=vol;
+ track=i;if(storm())i=1;musicState();music.muted=muted;music.volume=vol;
  if(!vol||muted){music.pause();return}
  let url='https://jasonatkinson123-sketch.github.io/vivaldi-find-the-music/assets/audio/four-seasons/'+songs[i][1]+'.mp3';
  if(music.src!==url)music.src=url;
@@ -975,12 +976,12 @@ function ambient(){
  if(!ac)return;
  if(!voiceGain){voiceGain=ac.createGain();voiceGain.connect(ac.destination);coast=noise(590);wind=noise(3250);musicState()}
  let shore=clamp((camZ-76)/55,0,1);
- coast.gain.value=streets*(.026+shore*(.16+.074*sin(time*1.8)));wind.gain.value=(z>46&&x< -22?.16:1)*streets*(scene===3?.095:afterDark()?.043:.006);
+ coast.gain.value=streets*(.026+shore*(.16+.074*sin(time*1.8)));wind.gain.value=(z>46&&x< -22?.16:1)*streets*(storm()?.15:scene===3?.095:afterDark()?.043:.006);
  let closest=min(...artists.map(([a,b])=>hypot(camX-a,camZ-b)));
- music.volume=vol*(afterDark()&&!whereSafe()?.18:1)*(finale>time||soloUntil>time?.07:clamp(closest/21,.13,1));
+ music.volume=storm()&&finale<=time&&soloUntil<=time?min(1,vol*(.8+seaHeight()*.66)):vol*(afterDark()&&!whereSafe()?.18:1)*(finale>time||soloUntil>time?.07:clamp(closest/21,.13,1));
  if(muted||paused||time<soloUntil||time<finale)return;
  let beat=floor(time/.34);if(beat===prevBeat)return;prevBeat=beat;
- if(afterDark()&&!whereSafe())return;
+ if(storm()||afterDark()&&!whereSafe())return;
  if(beat%17===0&&scene!==2&&scene!==3){chime(1580,.13,streets*.019,0,'sine',.7,true);chime(1920,.16,streets*.017,.13,'sine',.6,true)}
  if(beat%23===8&&shore>.2){chime(185,.29,streets*.025*shore,0,'triangle',-.82,true);chime(212,.27,streets*.021*shore,.22,'triangle',-.66,true)}
  for(let [i,[a,b]] of artists.entries()){
@@ -1181,14 +1182,14 @@ function replay(){
  modal('Another round?','<p>Restart the ten quests here. Keep your money and purchases.</p>',[['Start again',()=>{Object.assign(runData,{n:0,k:0,earned:0,bonus:0,last:null});escapePhase=0;racing=null;routeKey='';keep();dismiss();hint('Follow the gold trail')}]],'Keep exploring')
 }
 function menu(){
- modal('San Marco','<small>'+purse()+'　·　'+runData.n+' / 10</small>',[['Night rules',nightHelp],['Quest log',journal],['Satchel',satchel],['How to play',help],['Sound',tracks],['Camera',lenses],['Weather',lightMenu],['Performance',performanceMenu],['History',historyCard]])
+ modal('San Marco','<small>'+purse()+'　·　'+runData.n+' / 10</small>',[['Hearts & tides',nightHelp],['Quest log',journal],['Satchel',satchel],['How to play',help],['Sound',tracks],['Camera',lenses],['Weather',lightMenu],['Performance',performanceMenu],['History',historyCard]])
 }
 function help(){
  modal('Make the show happen','<p>Walk through the gold trail. If you see an arrow, turn that way. Walk up to someone and press E or tap the prompt.</p><small>WASD or arrows to walk · Shift to run · Drag to look<br>Touch the left stick to walk and swipe to turn.<br>Q for a clue · M for the map · B for your bag · N for hearts</small>',[],'Got it')
 }
 function map(){
  const t=tracking?nearestHaven():goal(),pts=path.filter((_,i)=>i%2===0).map(p=>p.join(',')).join(' ')
- modal('Piazza San Marco','<svg viewBox="-166 -47 221 188" style="width:100%;max-height:48vh" role="img" aria-label="Red is you, gold is the goal"><rect x="-166" y="-47" width="221" height="188" fill="#124653"/><path fill="#eed4a3" d="M-157 -14L22 -39V31H27V121H52V133H-65V121H-24V50H-157Z"/><path fill="#925137" d="M-20 25h16v15h-16z M-10 -37h12v8h-12z M22 -35h25v62h-25z"/><g fill="#42291e" font-size="6" text-anchor="middle"><text x="-82" y="41">SHOPS</text><text x="-38" y="-15">CLOCK</text><text x="-1" y="49">TOWER</text><text x="-65" y="7">PIAZZA</text></g><text x="3" y="14" font-size="5" fill="#562b23">BASILICA</text>'+(t?'<polyline points="'+pts+'" stroke="#ac550b" stroke-width="1.35" stroke-dasharray="2 1" fill="none"/><circle cx="'+t[0]+'" cy="'+t[1]+'" r="4.6" stroke="#72390a" fill="#ffbc00"/>':'')+moonMap()+'<circle cx="'+x+'" cy="'+z+'" r="3.6" fill="#cc2414" stroke="white"/></svg><small>Red is you. Blue marks shelter.'+(afterDark()?' Moons mark treasure.':'')+'</small><p>'+(tracking?nearestHaven()[2]:instruction())+'</p>',[],'Walk')
+ modal('Piazza San Marco','<svg viewBox="-166 -47 221 188" style="width:100%;max-height:48vh" role="img" aria-label="Red is you, gold is the goal"><rect x="-166" y="-47" width="221" height="188" fill="#124653"/><path fill="#eed4a3" d="M-157 -14L22 -39V31H27V121H52V133H-65V121H-24V50H-157Z"/><path fill="#925137" d="M-20 25h16v15h-16z M-10 -37h12v8h-12z M22 -35h25v62h-25z"/><g fill="#42291e" font-size="6" text-anchor="middle"><text x="-82" y="41">SHOPS</text><text x="-38" y="-15">CLOCK</text><text x="-1" y="49">TOWER</text><text x="-65" y="7">PIAZZA</text></g><text x="3" y="14" font-size="5" fill="#562b23">BASILICA</text>'+(t?'<polyline points="'+pts+'" stroke="#ac550b" stroke-width="1.35" stroke-dasharray="2 1" fill="none"/><circle cx="'+t[0]+'" cy="'+t[1]+'" r="4.6" stroke="#72390a" fill="#ffbc00"/>':'')+moonMap()+'<circle cx="'+x+'" cy="'+z+'" r="3.6" fill="#cc2414" stroke="white"/></svg><small>Red is you. Blue marks shelter.'+(washed()?' Diamonds mark satchels.':'')+(afterDark()?' Moons mark treasure.':'')+'</small><p>'+(tracking?nearestHaven()[2]:instruction())+'</p>',[],'Walk')
 }
 // A one-metre grid only tracks static architecture. Route around stalls, piers and the tower.
 const stride=256,gridSize=stride*180,cell=(a,b)=>round(a)+161+(round(b)+42)*stride,coords=i=>[i%stride-161,floor(i/stride)-42]
@@ -1229,7 +1230,7 @@ function goldTrail(w,h){
  let t=tracking?nearestHaven():goal(),d=hypot(x-t[0],z-t[1]),aim=path[min(path.length-1,5)]||t
  fx.save()
  for(let j=min(path.length-1,34);j>=2;j-=2){
- let [a,b]=path[j],p=point(a,.19,b,.001)
+ let [a,b]=path[j],p=point(a,.19+seaHeight(),b,.001)
  if(!p)continue
  let r=clamp(p[2]*.095,2,9);fx.fillStyle=tracking?'#53f6ff':'#ffcf5c';fx.strokeStyle='#633716';fx.lineWidth=1.2
  fx.beginPath();fx.ellipse(p[0],p[1],r*1.3,r*.59,0,0,TAU);fx.stroke();fx.fill()
@@ -1251,7 +1252,7 @@ function props(){
  for(let j=k;j<g[3].length;j++){
  let [a,b]=g[3][j]
  if(n===1){
- let h=.2+.37*abs(sin(time*4+j));oval(a,h,b,.38,.7,'#ff8c0a');bar([a,h+.61,b],[a+.28,h+.91,b],.082,'#486522')
+ let h=seaHeight()+.2+.37*abs(sin(time*4+j));oval(a,h,b,.38,.7,'#ff8c0a');bar([a,h+.61,b],[a+.28,h+.91,b],.082,'#486522')
  }
  if(n===3){
  for(let l=0;l<20;l++){
@@ -1802,6 +1803,140 @@ $('book').onclick=()=>inside?churchInfo():journal()
 $('song').onclick=()=>inside?(choirBus?stopChoirs():sing()):tracks()
 $('music').onclick=()=>{if(inside){muteChurch();return}muted=!muted;music.muted=muted;if(muted)music.pause();else tune(track);musicState()}
 // A 12-minute active-play clock. Pausing the game also pauses danger.
+const outdoorStalls=[[-74,34],[-82,34],[-90,34],[-111,1],[16,76],[-15,94]]
+// Seconds of active play. Negative values count down to the next surge.
+const nextSurge=()=>-(900+Math.random()*600)
+const tide=ledger.tide||(ledger.tide={at:nextSurge(),loot:7,exposed:0})
+const wreckage=[[-42,13],[-89,25],[2,57]]
+const flooding=()=>tide.at>=0&&tide.at<110
+const storm=()=>flooding()&&tide.at<95
+const washed=()=>tide.at>=110&&tide.loot!==7
+const highTide=()=>tide.at>=58&&tide.at<86
+const wading=()=>tide.at>=38&&tide.at<96
+const wetFeet=()=>tide.at>=12&&tide.at<107&&!inside&&!whereSafe()
+function seaHeight(){
+ let t=tide.at
+ if(!flooding())return 0
+ return max(0,min(.12,(t-8)*.006)+clamp((t-28)/30,0,1)*.56-clamp((t-86)/24,0,1)*.68)
+}
+function tideName(){
+ let t=tide.at
+ return t<12?'Acqua alta!':t<38?'Rising tide':t<58?'Knee deep':t<86?'High water':t<110?'Tide falling':'Find treasure'
+}
+function startSurge(){
+ tide.at=0;tide.exposed=0;tide.loot=0
+ for(let p of birds)p.t=time+Math.random()*.58
+ weather();if(!inside)tune(track)
+ hint('“Acqua alta!” · Follow blue lights to safety',6)
+ for(let i=0;i<3;i++)chime(123,2.6,.16,i*.49,'triangle')
+ if(!muted&&typeof window!=='undefined'&&window.speechSynthesis&&typeof SpeechSynthesisUtterance!=='undefined'){
+ let voice=window.speechSynthesis.getVoices().find(v=>v.localService&&/^it/i.test(v.lang))
+ if(voice){let msg=new SpeechSynthesisUtterance('Acqua alta! Acqua alta!');msg.voice=voice;msg.lang=voice.lang;window.speechSynthesis.speak(msg)}
+ }
+ keep()
+}
+function tideTick(dt){
+ let t=tide.at
+ if(t<0){
+ if(!inside&&!overlook&&!seated&&!showing&&racing===null){
+ tide.at+=dt;if(tide.at>=0)startSurge()
+ }
+ return
+ }
+ if(showing)return
+ tide.at+=dt
+ let crossed=n=>t<n&&tide.at>=n
+ if(crossed(95)&&!inside)tune(track)
+ if(!inside&&!overlook){
+ for(let [n,msg]of tideCues)if(crossed(n))hint(msg,4)
+ if(wetFeet()&&racing!==null)racing+=dt*.4
+ }
+ if(highTide()&&!whereSafe()){
+ tide.exposed+=dt
+ if(tide.exposed>=8&&time>=grace){
+ tide.exposed=0;watch.hp--;grace=time+5;scare=time+.68
+ chime(116,.69,.14,0,'triangle')
+ if(watch.hp<=0){resetDay(true);return}
+ if(seated)leaveSeat()
+ hint('−1 heart · Tap your hearts to find shelter!',3);keep()
+ }
+ }else tide.exposed=0
+ if(washed()&&!inside&&!overlook&&!seated){
+ for(let [i,[a,b]]of wreckage.entries())if(!(tide.loot&1<<i)&&hypot(x-a,z-b)<2.4){
+ tide.loot|=1<<i;ledger.cash+=8;keep();hint(tide.loot===7?'All three recovered! +8 soldi':'Lost satchel · +8 soldi',3)
+ for(let j=0;j<3;j++)chime(523*1.26**j,.56,.09,.1*j)
+ }
+ }
+ if(tide.at>=200||tide.at>=110&&tide.loot===7){tide.at=nextSurge()+min(200,tide.at);tide.loot=7;keep()}
+}
+const tideCues=[[6,'♫ Vivaldi · Summer · Presto'],[13,'Water is rising · Head for the blue lights'],[38,'Too deep to run · 20 seconds to high water'],[58,'High water! Find shelter or lose hearts'],[86,'The tide is turning · Safe to cross'],[110,'Three lost satchels! Look for diamonds on the map']]
+function splash(){
+ if(!ac||muted||!coast||!fxVol)return
+ let src=ac.createBufferSource(),filter=ac.createBiquadFilter(),g=ac.createGain(),t=ac.currentTime
+ if(!splash.buf){let b=ac.createBuffer(1,round(ac.sampleRate*.21),ac.sampleRate),v=b.getChannelData(0);for(let j=0;j<v.length;j++)v[j]=Math.random()*2-1;splash.buf=b}
+ src.buffer=splash.buf;filter.type='bandpass';filter.frequency.setValueAtTime(720,t);filter.frequency.exponentialRampToValueAtTime(4100,t+.18)
+ g.gain.setValueAtTime(.19*fxVol,t);g.gain.exponentialRampToValueAtTime(.0001,t+.2)
+ src.connect(filter);filter.connect(g);g.connect(voiceGain);src.start()
+}
+function tideProps(){
+ if(flooding()&&intro<0){
+ for(let [j,[a,b]] of outdoorStalls.entries()){
+ let cover=clamp(min((tide.at-2-j*.8)/3,(110-tide.at)/4),0,1)
+ if(!cover||hypot(camX-a,camZ-b)>55)continue
+ let w=3.68*cover,u=a-1.84+w*.5
+ box(u,1.02,b,w,.39,1.23,'#79543b')
+ box(u,1.41,b,w,.07,1.26,'#ad8153')
+ for(let k=0;k<3;k++)box(u+(k-1)*w*.32,1.02,b,.055,.48,1.3,'#dabc7a')
+ }
+ }
+ if(!washed())return
+ for(let [i,[a,b]]of wreckage.entries())if(!(tide.loot&1<<i)){
+ box(a,.06,b,.87,.58,.54,'#873e19')
+ for(let s of [-1,1])box(a+s*.26,.044,b,.092,.62,.57,'#ecb554')
+ box(a,.3,b,.17,.19,.59,'#ffde88')
+ }
+}
+function tideLight(){
+ if(!washed()||postcard)return
+ for(let [i,[a,b]]of wreckage.entries())if(!(tide.loot&1<<i)){
+ let p=point(a,1.32+.19*sin(time*3),b,.003);if(!p)continue
+ glow(p[0],p[1],min(95,p[2]*1.6),'#72ffcd')
+ fx.save();fx.textAlign='center';fx.fillStyle='#b3ffda';fx.strokeStyle='#133738';fx.lineWidth=3;fx.font='bold 23px Georgia'
+ fx.strokeText('◆',p[0],p[1]);fx.fillText('◆',p[0],p[1]);fx.restore()
+ }
+}
+// Intersect the view with a rising water plane. Read the dry frame above
+// the horizon for rippled reflections without rendering the square twice.
+function floodPlane(){
+ let h=seaHeight()
+ if(h<=0||intro>=0||camY<=h)return
+ let mid=H*.465+F*sp/cp,base=(camY-h)*F,blue=rgb('#497887'),silver=rgb('#c7e9e5')
+ for(let j=max(0,Math.ceil(mid));j<H;j++){
+ let inv=(j-mid)*cp/base
+ if(inv<1/185)continue
+ let d=1/inv,forward=(d+(camY-h)*sp)/cp,dx=cy*d/F,dz=sy*d/F
+ let a=camX+forward*sy-W*.5*dx,b=camZ-forward*cy-W*.5*dz
+ let phase=sin(j*13.14+time*2.4),r=clamp(floor(2*mid-j+phase*min(5,(j-mid)*.08)),0,j-1)*W
+ let opacity=clamp(.25+h*1.36,0,.89),tint=blend(blue,fog,min(.69,d/125))
+ for(let i=0;i<W;i+=4,a+=4*dx,b+=4*dz){
+ if(b>132||b>45&&a< -22||a>14&&abs(b)<6.2||(a+13)**2+(b-32)**2<100)continue
+ let k=j*W+i
+ if(depth[k]>inv&&depth[k+3]>inv)continue
+ let wave=sin(i*.046+time*1.7+phase*5+j*.29)
+ let wet=h<.125?clamp((h-.057+.03*sin(a*.69+b*.35)+.027*cos(b*.93-a*.31)+.005*wave)*30,0,1):1
+ if(!wet)continue
+ let shift=round((phase+wave)*(1+min(5,(j-mid)*.015))),alpha=wet*opacity
+ let sparkle=wave>.92&&phase>.62
+ for(let l=0;l<4&&i+l<W;l++,k++){
+ if(depth[k]>inv)continue
+ let mirror=cacheColor[r+clamp(i+l+shift,0,W-1)]
+ let color=blend(tint,mirror,.48+.15*wave)
+ px[k]=blend(px[k],sparkle?blend(color,silver,.43):color,alpha)
+ }
+ }
+ }
+}
+
 const watch=ledger.evening||(ledger.evening={clock:300,hp:5,found:0,nights:0,boost:0})
 const refuges=[[17,0,'Basilica'],[shops[0].a,46.75,'Coffeehouse'],[shops[1].a,46.75,'Osteria'],[-14,23.5,'Bell tower']]
 const glints=[[-134,4],[-84,22],[-49,-15],[-3,13],[8,76]]
@@ -1830,7 +1965,7 @@ function maskSpace(a,b){
  return !(a>13&&abs(b)<7)&&!(b>43&&refuges.slice(1,3).some(p=>abs(a-p[0])<5))&&hypot(a+13,b-32)>11
 }
 function weather(){
- scene=afterDark()||warning()||watch.clock<60?lightTime():daylight??lightTime()
+ scene=storm()?(afterDark()?2:3):afterDark()||warning()||watch.clock<60?lightTime():daylight??lightTime()
 }
 function sendMasks(){
  masks.length=0;darkPathAt=0
@@ -1844,6 +1979,8 @@ function clockText(s){
  return floor(t/60)+'∶'+String(t%60).padStart(2,'0')
 }
 function timeLabel(){
+ if(flooding())return tideName()+' · '+clockText((tide.at<58?58:tide.at<86?86:110)-tide.at)
+ if(washed())return '◆ Satchels · '+clockText(200-tide.at)
  if(afterDark())return '☾ Dawn '+clockText(720-watch.clock)
  if(warning())return 'Night in '+Math.ceil(480-watch.clock)+'s'
  return (towardsDawn()?'Dawn':watch.clock<190?'Morning':watch.clock<315?'Day':'Sunset')+' · ☾ '+clockText(480-watch.clock)
@@ -1853,6 +1990,10 @@ function nightHud(){
  if(intro>=0)return
  let place=whereSafe(),mode=place?'safe':scare>time?'hit':chased?'chase':afterDark()?'night':warning()?'warn':'day'
  let text=place?'Safe · '+place:chased?'Run!':warning()?'Find shelter':afterDark()?'☾ '+clockText(720-watch.clock):''
+ if(flooding()&&!place){
+ text=highTide()?'Shelter! '+Math.ceil(8-tide.exposed)+'s':tideName()
+ if(highTide())mode='warn'
+ }
  if(watch.boost>0&&!place)text+=' ⚡'+Math.ceil(watch.boost)+'s'
  let label='♥'.repeat(watch.hp)+'♡'.repeat(5-watch.hp)+(text?'  '+text:'')
  if(label!==box.textContent){box.textContent=label;box.className='ticket '+mode}
@@ -1861,18 +2002,20 @@ function nightHelp(){
  let b=[]
  if(!inside&&!overlook&&!seated)b.push([tracking?'Follow quest':'Find shelter',()=>{tracking=!tracking;routeKey='';dismiss();directions(true)}])
  if(!inside&&!overlook)b.push(['Walking map',map])
- if(!afterDark()&&!warning()&&!inside&&!overlook&&!seated)b.push(['Wait until dusk',()=>{watch.clock=449.8;dismiss();keep()}])
- modal(afterDark()?'The Mascherati':'Before dark','<small>'+timeLabel()+'　·　'+watch.hp+' / 5 hearts</small><p>Run from the white masks. Follow the blue lights to the Basilica, bell tower, café or osteria. Rest there to heal for free.</p><p>Bread restores one heart, soup three. Chocolate makes you faster for 20 seconds.</p><small>Each moon coin pays 5 soldi. Lose all five hearts and wake at dawn with your quests intact, minus up to 3 soldi.</small>',b,'Keep playing')
+ if(!flooding()&&!afterDark()&&!warning()&&!inside&&!overlook&&!seated)b.push(['Wait until dusk',()=>{watch.clock=449.8;dismiss();keep()}])
+ if(!flooding()&&!washed()&&!inside&&!overlook&&!seated)b.push(['Start acqua alta',()=>{dismiss();startSurge()}])
+ modal(flooding()?'Acqua alta':afterDark()?'The Mascherati':'Hearts & shelter','<small>'+timeLabel()+'　·　'+watch.hp+' / 5 hearts</small><p>Follow blue lights to the Basilica, bell tower, café or osteria to heal. Avoid white masks at night.</p><p>Deep water slows you. At high water you lose a heart every 8 seconds outside shelter. Find ◆ satchels after the flood.</p><p>Bread restores one heart, soup three. Chocolate makes you faster for 20 seconds.</p><small>Each moon coin pays 5 soldi. Lose all five hearts and wake at dawn with your quests intact, minus up to 3 soldi.</small>',b,'Keep playing')
 }
 $('vital').onclick=nightHelp
 function resetDay(lost=false){
  masks.length=0;watch.clock=0;watch.found=0;watch.nights++;daylight=null
  tracking=false;routeKey='';chased=0;scare=grace=0;weather()
  if(lost){
+ if(flooding()){tide.at=nextSurge();tide.exposed=0;tide.loot=7;weather();tune(track)}
  let cost=min(3,ledger.cash);ledger.cash-=cost;watch.hp=5;watch.boost=0
  if(seated)leaveSeat()
  clearInput();moving=speed=0
- modal('Daybreak','<p>The masks have vanished. You kept your quest progress.</p><small>Five hearts restored'+(cost?'　·　Lost '+cost+' soldi':'')+'</small>',[],'Back to the piazza')
+ modal('Daybreak','<p>The piazza is safe again. You kept your quest progress.</p><small>Five hearts restored'+(cost?'　·　Lost '+cost+' soldi':'')+'</small>',[],'Back to the piazza')
  }else if(!showing)hint('Dawn · The masks have vanished',4)
  keep()
 }
@@ -1883,6 +2026,7 @@ function markNight(){
 }
 function tickCycle(dt){
  if(intro>=0)return
+ tideTick(dt);if(paused)return
  let before=watch.clock;watch.clock+=dt
  watch.boost=max(0,watch.boost-dt)
  if(watch.clock>=720){resetDay();return}
@@ -1895,7 +2039,7 @@ function tickCycle(dt){
  if(time>=saveClock){saveClock=time+5;keep()}
  let refuge=whereSafe()
  if(refuge){
- if(refuge!==lastCover){repair=0;tracking=false;routeKey='';if(!showing&&!inside&&(afterDark()||watch.hp<5))hint('Safe · Rest here to heal',2.5)}
+ if(refuge!==lastCover){repair=0;tracking=false;routeKey='';if(!showing&&!inside&&(flooding()||afterDark()||watch.hp<5))hint('Safe · Rest here to heal',2.5)}
  if(watch.hp<5&&(repair+=dt)>=6){watch.hp++;repair=0;keep();chime(724,.56,.04)}
  }else{
  if(lastCover){grace=time+4;repair=0}
@@ -1937,7 +2081,7 @@ function stalk(dt,safe){
  if(d>1.65&&next>0&&next!==id)[a,b]=coords(next)
  if(d<closest){closest=d;enemy=m}
  }
- let step=min(hypot(a-m.a,b-m.b),dt*(m.hunt?3.06:1.08))
+ let step=min(hypot(a-m.a,b-m.b),dt*(m.hunt?3.06:1.08)*(wading()?.62:wetFeet()?.83:1))
  m.r=Math.atan2(a-m.a,m.b-b)
  let u=m.a+step*sin(m.r),v=m.b-step*cos(m.r)
  if(open(u,m.b)&&maskSpace(u,m.b))m.a=u
@@ -2001,7 +2145,7 @@ function twilight(w,h){
  if(m.hunt&&!postcard){fx.font='bold 23px Georgia';fx.fillStyle='#ffb18c';fx.textAlign='center';fx.fillText('!',p[0],p[1]-p[2]*.58)}
  }
  }
- if(!(afterDark()||warning()||tracking)||postcard)return
+ if(!(flooding()||afterDark()||warning()||tracking)||postcard)return
  for(let [a,b,name]of refuges){
  let p=point(a,3.2,b,.015)
  if(!p)continue
@@ -2014,6 +2158,7 @@ function twilight(w,h){
 function moonMap(){
  let marks=refuges.map(([a,b])=>'<circle cx="'+a+'" cy="'+b+'" r="3.6" fill="#45efff" stroke="#07404b"/>').join('')
  if(afterDark())glints.forEach(([a,b],i)=>{if(!(watch.found&(1<<i)))marks+='<text x="'+a+'" y="'+b+'" fill="#411d41" font-size="11" text-anchor="middle">☾</text>'})
+ if(washed())wreckage.forEach(([a,b],i)=>{if(!(tide.loot&1<<i))marks+='<text x="'+a+'" y="'+b+'" fill="#036461" font-size="11" text-anchor="middle">◆</text>'})
  return marks
 }
 function foodEffect(g){
