@@ -475,7 +475,12 @@ function guidePath(p){
  if(id!==navKey||route.length&&dist(route[0])>2.3||!route.length&&p&&dist(p)>2){navKey=id;route=routeTo(p)}
  while(route.length&&dist(route[0])<.69)route.shift();
  if(!route.length)return p;
- let i=0;for(;i<min(5,route.length-1);i++){let q=route[i+1];if(![.2,.4,.6,.8].every(f=>(boat?wet:walk)(mix(x,q[0],f),mix(z,q[1],f))))break}return route[i]
+ for(let i=min(6,route.length-1);i>=0;i--){
+  let q=route[i],clear=true,count=Math.ceil(dist(q)*9);
+  for(let j=1;j<=count;j++)if(!(boat?wet:walk)(mix(x,q[0],j/count),mix(z,q[1],j/count))){clear=false;break}
+  if(clear){route.splice(0,i);return q}
+ }
+ navKey='';return route[0]
 }
 function map(){
  let q=goal(),options=[['Resume',resume,'gold']];
