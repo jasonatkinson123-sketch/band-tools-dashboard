@@ -490,7 +490,7 @@ function update(dt){
 function look(){
  camYaw=yaw;let back=cameraMode===2?8.1:5.55;
  for(let i=.15;i<back;i+=.2){let a=x-i*sin(yaw),b=z+i*cos(yaw);if(a< -157||b<north(a)-3.8||b>49&&a< -20||solid.some(([u,v,w,d])=>w>.93&&abs(u-a)<w+.16&&abs(v-b)<d+.16)){back=i-.18;break}}
- hideHero=cameraMode===1||back<3.15;
+ hideHero=cameraMode===1||back<3.15||x< -24&&z>46.4;
  if(hideHero)camera(x,y+1.67,z,yaw,pitch+.1);
  else{
  let a=x-back*sin(yaw),b=z+back*cos(yaw),h=max(y+1.55-back*Math.tan(pitch),groundY(a,b)+1.26);
@@ -620,7 +620,7 @@ function square(){
  // Waterfront faces
  wall(22,120,93,120,0,12.6,frescos[1],3,1);wall(22,120,93,120,12.5,26,frescos[2],1.65);
  wall(-65,120,-20,120,0,16,frescos[1],2);
- wall(-20,46,-65,46,0,20,frescos[1],2);
+ wall(-20,51.4,-65,51.4,0,20,frescos[1],2);
  wall(-158,46,-158,north(-153),0,19,frescos[1],3);
  wall(-152.5,34,-152.5,1,0,25,frescos[3]);obstacle(-155,17,5.5,33);
  for(let a of [-149,-100,-48,-24])for(let b of [north(a)+2,43]){let i=list.length;lantern(a,b);limited(i,80)}
@@ -673,8 +673,8 @@ function square(){
  let l=a-w/2,r=a+w/2,t=b-d/2,u=b+d/2,delta=w===13&&a===-13?44:11;
  face([[l,.009,t],[r,.009,u],[r-delta,.009,u+delta*.36],[l-delta,.009,t+delta*.36]],'#745e59')
  }
- wall(-69,120,-69,46,0,16,walls[2],4);wall(93,120,93,32,0,23,frescos[1],4);
- wall(-158,50,-71,50,0,18,frescos[1],6);
+ wall(-69,120,-69,51,0,16,walls[2],4);wall(93,120,93,32,0,23,frescos[1],4);
+ wall(-158,51.4,-71,51.4,0,18,frescos[1],6);
  reflectWorld=list.filter(e=>e.pad>3||e.z>110);
 }
 
@@ -1095,9 +1095,9 @@ function showTown(){
  if(meal){cone(u,.83,48.12,.23,.32,.06,bone);cone(u,.89,48.12,.225,.18,.1,meal.i===0?'#693521':warm)}
  }
 }
-const purse=()=>ledger.cash+' soldi'+(ledger.cash>=20?' · '+floor(ledger.cash/20)+' '+(ledger.cash<40?'lira':'lire')+' + '+ledger.cash%20+' soldi':'')
+const purse=()=>ledger.cash+(ledger.cash===1?' soldo':' soldi')+(ledger.cash>=20?' · '+floor(ledger.cash/20)+' '+(ledger.cash<40?'lira':'lire')+' + '+ledger.cash%20+(ledger.cash%20===1?' soldo':' soldi'):'')
 function travelShop(i){
- let s=shops[i];jumpTo(1);x=s.a;z=s.b-1.8;yaw=heading=pi;pitch=-.153;hint('E · '+s.name,2)
+ let s=shops[i];jumpTo(1);x=s.a;z=s.b-1.8;yaw=heading=pi;pitch=-.22;hint('E · '+s.name,2)
 }
 function marketMenu(){
  modal('The Living Piazza','<small>◆ '+purse()+'　·　'+Object.keys(ledger.met).length+' people met</small><p>Step under the south arches or visit a stall. Select a sign to travel, then press E or tap its name.</p>',[['My satchel',satchel],['Meet the locals',directory],['Earn soldi',earn],['The missing page',mission],...shops.map((s,i)=>[s.name+' · '+s.trade,()=>travelShop(i)]),['History & sources',historyCard],['Walking map',map]])
@@ -1149,7 +1149,7 @@ function buy(g){
 }
 function takeSeat(i,g){
  let s=shops[i],u=s.a+(x<s.a?-1:1)*2.86
- dismiss();route=null;seated=true;x=u;z=49.27;yaw=0;pitch=-.19;diners={u,i,meal:g,at:time+2.4}
+ dismiss();route=null;seated=true;x=u;z=49.27;yaw=(u>s.a?1:-1)*.21;pitch=-.17;diners={u,i,meal:g,at:time+2.4}
  hint(g?'Your order is coming. Drag to look around.':'Watch the square or order with E.',2.4)
 }
 function leaveSeat(){let d=diners;diners=null;seated=false;x=d.u+(d.u>shops[d.i].a?-1:1)*1.05;z=47.1;pitch=-.12;dismiss()}
