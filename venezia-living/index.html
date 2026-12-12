@@ -2027,7 +2027,7 @@ function nightHelp(){
  if(!inside&&!overlook)b.push(['Walking map',map])
  if(!flooding()&&!afterDark()&&!warning()&&!inside&&!overlook&&!seated)b.push(['Wait until dusk',()=>{watch.clock=449.8;dismiss();keep()}])
  if(!flooding()&&!washed()&&!inside&&!overlook&&!seated)b.push(['Start acqua alta',()=>{dismiss();startSurge()}])
- modal(flooding()?'Acqua alta':afterDark()?'The Mascherati':'Hearts & shelter','<small>'+timeLabel()+'　·　'+watch.hp+' / 5 hearts</small><p>Follow blue lights to '+(west?'the boarding house, colour shop, studio or Frari':'the Basilica, bell tower, café or osteria')+' to heal. Avoid white masks at night.</p><p>Deep water slows you. At high water you lose a heart every 8 seconds outside shelter. Find ◆ satchels after the flood.</p><p>Bread restores one heart, soup three. Chocolate makes you faster for 20 seconds.</p><small>Each moon coin pays 5 soldi. Lose all five hearts and wake at dawn with your quests intact, minus up to 3 soldi.</small>',b,'Keep playing')
+ modal(flooding()?'Acqua alta':afterDark()?'The Mascherati':'Hearts & shelter','<small>'+timeLabel()+'　·　'+watch.hp+' / 5 hearts</small><p>Follow blue lights to '+(west?'Casa Luna, San Giacomo, the colour shop, studio or Frari':'the Basilica, bell tower, café or osteria')+' to heal. Avoid white masks at night.</p><p>Deep water slows you. At high water you lose a heart every 8 seconds outside shelter. Find ◆ satchels after the flood.</p><p>Bread restores one heart, soup three. Chocolate makes you faster for 20 seconds.</p><small>Each moon coin pays 5 soldi. Lose all five hearts and wake at dawn with your quests intact, minus up to 3 soldi.</small>',b,'Keep playing')
 }
 $('vital').onclick=nightHelp
 function resetDay(lost=false){
@@ -2234,7 +2234,7 @@ function artShelter(a,b){
  if(!caseFile.step&&hypot(a-48,b-81)<4)return 'Casa Luna'
  if(a>43&&b>64&&b<78&&caseFile.step)return 'Your room'
  if(a< -115&&a> -137&&b<34)return 'Frari'
- for(let [u,v,n]of westHavens.slice(1,3))if(hypot(u-a,v-b)<6)return n
+ for(let [u,v,n]of westHavens.slice(1))if(hypot(u-a,v-b)<6)return n
  return ''
 }
 function artLabel(txt,width=4){
