@@ -265,7 +265,7 @@ function boat(a,b,r,live){
 }
 
 let day=0,still=false,mirrors=true,rx,rz,stats=false,elapsed=0,fadeSun=0;
-const colors=['#ffdfaa','#dbeaf0','#a57988','#80929e'],sea=['#087e86','#428b96','#13485a','#215663'];
+const colors=['#ffdfaa','#dbeaf0','#a57988','#80929e','#ebcdad','#ffedc7','#d1cdc0'],sea=['#087e86','#428b96','#13485a','#215663','#73999b','#148993','#849e99'];
 function stage(){
  let maxV=708,center=H*.465+F*sp/cp,density=F*.95,offset=camYaw*2048/3.14159+735;
  let col=scene===3?rgb('#394a60'):scene===1?rgb('#cdebf8'):scene===4?rgb('#fde6d5'):rgb('#282f63'),tone=scene===3?.86:scene===1?.39:scene===2?.92:scene===4?.26:0;
