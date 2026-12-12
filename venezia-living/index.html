@@ -100,6 +100,16 @@ nav{display:flex;align-items:center;gap:10px}#tools{display:flex;padding:3px 8px
  #hud.guided.out #notice{top:45%}
  #hud.guided.out #action{bottom:66px}
 }
+#card .rent{display:block;color:#ffcf78;margin-top:14px;font-weight:bold}
+.redline{display:flex;position:relative;justify-content:space-between;width:144px;height:66px;align-items:flex-end;margin:10px auto 18px}
+.redline:before,.redline:after{content:'';position:absolute;bottom:6px;width:85px;height:2px;background:#ffe4a3;left:7px;transform:rotate(-38deg);transform-origin:left}
+.redline:after{left:auto;right:7px;transform:rotate(38deg);transform-origin:right}
+.redline i{width:14px;height:14px;border:2px solid #ffdda0;background:#db3024;border-radius:50%;z-index:1}
+.redline i:nth-child(2){align-self:flex-start}
+#card:has(.melody) .list{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}
+#card:has(.melody) .list button{padding:11px 2px;font-size:16px;min-width:0}
+#card:has(.melody) .list button:last-child{grid-column:1/-1}
+@media(max-width:500px){#card .label{font-size:11px;letter-spacing:.12em}}
 </style></head><body>
 <canvas id="world"></canvas><canvas id="fx"></canvas><div id="paper" class="fill"></div><div id="flash" class="fill"></div>
 <div id="cover" class="fill"><main><h1 aria-label="Venezia">
@@ -523,7 +533,7 @@ function modal(title,html,buttons,back='Resume',fn=dismiss){
 
  if(typeof window!=='undefined')window.speechSynthesis?.cancel();
  paused=true;clearInput();let c=$('card');$('shade').hidden=false;
- c.innerHTML='<div class="label">Venezia &nbsp;·&nbsp; 1725</div><h2>'+title+'</h2>'+html;
+ c.innerHTML='<div class="label">'+(guided()&&mode==='walk'&&!inside?chapterName():'Venezia &nbsp;·&nbsp; 1725')+'</div><h2>'+title+'</h2>'+html;
  if(buttons.length){let row=document.createElement('div');row.className='list';for(let [label,click,selected] of buttons){
  let b=document.createElement('button');b.textContent=label;b.onclick=click;if(selected)b.className='sel';row.append(b)}c.append(row)}
  let close=document.createElement('button');close.className='ticket primary';close.textContent=back;close.onclick=fn;c.append(close);$('shade').scrollTop=0;close.focus({preventScroll:true})
@@ -957,7 +967,7 @@ function hud(){nightHud();$('hud').classList.toggle('out',!inside);
  $('hud').classList.toggle('guided',guided())
  if(task){
   let first=!life.rep&&!life.work&&!caseFile.step&&!life.equipped&&!life.lesson
-  let help=first&&!task.action&&!west?'Follow the gold trail':''
+  let help=first&&!task.action&&!west?(touchControls()?'Left stick to walk · Follow the gold trail':'WASD or arrows · Follow the gold trail'):task.action||tracking||afloat?'':task.help||''
   if($('quest').dataset.help!==help)$('quest').dataset.help=help
   let visible=String(!$('vital').hidden)
   if($('quest').dataset.vitals!==visible)$('quest').dataset.vitals=visible
@@ -971,7 +981,7 @@ function hud(){nightHud();$('hud').classList.toggle('out',!inside);
  let a=task&&(freeNow()||afloat)?task.action:optionsHere(),action=$('action');action.hidden=!a
  if(a)action.textContent=(intro>=0||matchMedia('(pointer:coarse)').matches?'':'E · ')+a[0];
  $('place').textContent=west?artDistrict():overlook?'Campanile':intro>=0?'San Marco':z>109?'Molo':z>47?'Piazzetta':x< -127?'San Geminiano':x>7?'Basilica':z<north(x)+7?'Procuratie':'Piazza San Marco';
- $('area').textContent=guided()?'Day '+life.day:timeLabel();$('dial').style.transform='rotate('+(-camYaw)+'rad)';
+ $('area').textContent=guided()?chapterName():timeLabel();$('dial').style.transform='rotate('+(-camYaw)+'rad)';
  $('guide').style.opacity=intro<0&&time-startAt<7?1:0;
 
  $('hud').classList.toggle('film',intro>=0);
@@ -1435,8 +1445,8 @@ function applause(){
 }
 function curtain(){
  if(guided()){
-  applause();showing=false;endShown=true
-  return stepCard('Concert complete','Pietro waves his floury cap. Lucia lifts her bow. A thousand hands answer your last note.','Back to Venice',descend)
+  applause();redPhrase();showing=false;endShown=true
+  return stepCard('Concert complete','Pietro waves his floury cap. Lucia answers your last three notes. Low, high, low. The whole piazza sings them back.<br><br>You arrived with nothing. Now you have a room, an instrument and a city that knows your name.','Back to Venice',descend)
  }
  if(living){applause();showing=false;endShown=true;return modal('From the quay to the Campanile','<p>Across the square, Pietro waves his floury cap. Lucia lifts her bow. A thousand hands answer your last note.</p><small>'+life.shows+' performances · '+purse()+' · ★ '+life.rep+'</small>',[['Encore',()=>{showing=true;tower()}]],'Back to Venice',descend)}
 
@@ -2613,7 +2623,7 @@ function artTick(dt){
  if(caseFile.step===2)paperStart=time
  let last=caseFile.step===4,bonus=last&&paperStart!==null&&time-paperStart<=25
  artNext(last?(bonus?8:4):0)
- if(last){paperStart=null;hint(bonus?'All three! +8 soldi · Speed bonus':'All three! +4 soldi · Find Lucia',3)}
+ if(last){paperStart=null;if(guided())hint(bonus?'All three scraps · +8 soldi':'All three scraps · +4 soldi',2);else hint(bonus?'All three! +8 soldi · Speed bonus':'All three! +4 soldi · Find Lucia',3)}
  }
  }
  directions()
@@ -2655,6 +2665,7 @@ function pigments(){
  draw()
 }
 function gallery(quest=true,msg='Trace the red from two cloaks below to Mary’s dress. What shape do those three points make?'){
+ if(guided()&&quest)return guidedGallery()
  modal('The Assumption','<div class="studyrow">'+panel('print')+'<div><small>TITIAN　·　1516–18</small><p>'+msg+'</p><small>'+(printReady?'Frari altarpiece':'Simplified colour study')+' · <a href="https://commons.wikimedia.org/wiki/File:Tiziani,_assunta_01.jpg" target="_blank" rel="noopener">Original</a></small></div></div>',quest?[['A triangle',()=>{artNext(5);modal('Three points of red','<p>Two low cloaks. One high dress. Your eye climbs from the crowd to Mary like a rising melody.</p><small>+5 soldi　·　Find the altered study in San Polo.</small>',[],'Back to the studio')}],['A straight line',()=>gallery(true,'Look above the two apostles in red. Mary makes a high third point.')]]:[])
  showStudies()
 }
@@ -2668,9 +2679,10 @@ function compareArt(msg='One study moves the right-hand red cloak to the middle.
 }
 function finishCase(report){
  caseFile.report=report;artNext(report?30:25);watch.hp=5;keep();applause();celebrate=time+5;phrase(1)
- if(guided())return stepCard('Case closed','“You saved my purse and Caterina’s name,” says Marcello. A knock sounds at the door.','Find the visitor',()=>{
-  watch.clock=0;masks.length=0;chased=0;weather();keep();dismiss();yaw=heading=pi;look()
- })
+ if(guided()){
+  resetDay();life.food=max(life.food,78);keep();yaw=heading=pi;look()
+  return stepCard('The forgery exposed','Marcello pays you 30 soldi and hangs a print in your room. At dawn a merchant knocks. “Marcello says you can find what others miss.”','Answer the door')
+ }
  modal('The Stolen Red','<small>CHAPTER II　◆　CASE CLOSED</small><p>“I was the buyer,” says Marcello. “I nearly paid a fortune. You saved my purse and Caterina’s name.”</p><p>'+(report?'The copyist prints your warning. No one buys the fake.':'Caterina signs both studies and hangs them side by side.')+'</p><p>A violin sounds in the street. A letter slides under your door. <em>For Don Antonio Vivaldi. Deliver by hand.</em> When you look outside, the musician is gone.</p><small>+'+(report?30:25)+' soldi　·　Framed print unlocked in your room</small>',[['View the print',()=>gallery(false)]],'Chapter III · Wake at dawn',()=>{watch.clock=0;masks.length=0;chased=0;weather();keep();dismiss();yaw=heading=pi;look();chime(165,.17,.17);chime(165,.17,.17,.26);hint('A knock! Speak to Luca in the green coat.',4)})
 }
 function artTalk(){
@@ -2679,15 +2691,16 @@ function artTalk(){
  switch(caseFile.step){
  case 0:return modal('Casa della Luna','<small>BIANCA　·　'+purse()+'</small><p>“I heard you play in the Piazza! Forty soldi gets you a bed, a key and a desk. A man in a blue coat has been asking for you.”</p>',ledger.cash<40?[['Play for rent',rentSong]]:[['Rent · 40 soldi',()=>{if(ledger.cash>=40){ledger.cash-=40;tilesOpen=null;artNext();hint('Room key! Walk through the open door.',4)}}]])
  case 1:
- if(guided())return stepCard('Marcello','“Someone is selling a fake Titian. The courier tore up my only clue. Catch the red paper!”','Find the scrap',()=>artNext())
+ if(guided())return stepCard('Marcello','“Someone offered me a Titian. I think it’s a fake. The courier tore up the paint order. Find the scraps before they blow away!”','Find the scrap',()=>artNext())
  return modal('The man in blue','<small>MARCELLO　·　ART COLLECTOR</small><p>“Somebody is selling a fake Titian. The courier tore up my only lead and ran for Rialto. See that red paper in the street? Catch it!”</p>',[['Take the job',()=>artNext()]])
  case 5:return pigments()
  case 6:
- if(guided())return stepCard('Caterina','“Someone changed my copy of a Titian. Go to the Frari and look for the red in the original.”','Find the Frari',()=>artNext())
+ if(guided())return stepCard('Caterina','“I painted two studies of Titian’s Assumption. Someone changed one. Walk into the Frari and see where Titian put the red.”','Find the Frari',()=>artNext())
  return modal('Caterina’s studio','<p>“A Titian? He died in 1576! I make studies of his paintings. Someone changed one while I was out.”</p><p>“Go to the Frari. Remember where Titian put the red. Whoever changed my work got it wrong.”</p>',[['Examine the original',()=>artNext()]])
  case 7:return gallery()
  case 8:return compareArt()
- case 9:return modal('A familiar seal','<p>Marcello spots the bill in your hand. “The seal is mine. I can explain. But first, what would you do about the fake?”</p>',[['Warn the market',()=>finishCase(true)],['Let Caterina sign it',()=>finishCase(false)]])
+ case 9:if(guided())return stepCard('The blue seal','“Yes, that’s my seal. I was about to buy the copy as an original. You saved me a fortune!”','Collect your reward',()=>finishCase(true))
+ return modal('A familiar seal','<p>Marcello spots the bill in your hand. “The seal is mine. I can explain. But first, what would you do about the fake?”</p>',[['Warn the market',()=>finishCase(true)],['Let Caterina sign it',()=>finishCase(false)]])
  }
 }
 function artNotes(){
@@ -2764,7 +2777,7 @@ function travelChoices(){
 }
 function cargoNotes(){
  let job=trade[cargo.n]
- modal(job?job[3]:'The Amsterdam Shipment','<small>CHAPTER III　·　'+cargo.n+' / 10　·　'+cargo.coins+' zecchini</small><p>'+(!west?'Walk through the clock tower into the Mercerie. ': '')+(job?job[4]:'The four concertos are safe. Keep the sealed letter for Vivaldi. Explore by gondola or return to San Marco.')+'</p>'+(cargo.n===3?'<small>Your seal · A white lion on a red sail</small>':''),[['Map',map],...(west?travelChoices():[]),['History',cargoHistory],...(cargo.n===10?[['Open the music',openMusic]]:[])],'Resume')
+ modal(job?job[3]:'The Amsterdam Shipment','<small>CHAPTER III　·　'+cargo.n+' / 10　·　'+(cargo.paidSoldi?'100 soldi':cargo.coins+' zecchini')+'</small><p>'+(!west?'Walk through the clock tower into the Mercerie. ': '')+(job?job[4]:'The four concertos are safe. Keep the sealed letter for Vivaldi. Explore by gondola or return to San Marco.')+'</p>'+(cargo.n===3?'<small>Your seal · A white lion on a red sail</small>':''),[['Map',map],...(west?travelChoices():[]),['History',cargoHistory],...(cargo.n===10?[['Open the music',openMusic]]:[])],'Resume')
 }
 function cargoHistory(){
  modal('Venice, 1725','<p>In December 1725 an Amsterdam publisher announced Vivaldi’s Opus 8. Its first four concertos are known as <em>The Four Seasons</em>.</p><p>Rialto was a centre of Venetian trade. The shipment mystery, people, prices and warehouse are invented. The canal and market are compressed for play.</p>',[],'Back',cargoNotes)
@@ -2774,6 +2787,7 @@ function portSave(){
  keep()
 }
 function shipNext(msg){
+ if(living&&cargo.n===0&&!guided())cargo.contractGold=true
  if(living){life.nav=cargo.n===9?null:'story';if(cargo.n===9){life.rep+=4;life.friends.Luca=1}}
 
  cargo.n++;cargo.part=0;cargo.alert=0;cargo.water=0;carrierTime=time;toDock=-1;tracking=false;routeKey=''
@@ -2784,7 +2798,16 @@ function shipNext(msg){
 function atPier(i){
  let rows=[]
  if(!living&&activePort()&&cargo.n===4&&i===2)rows.push(['Race through rings',()=>embark(i,1,true)])
- let preferred=activePort()&&cargo.n===1?1:streetTarget()[0]>26?0:streetTarget()[1]>43?1:2
+ let savedDock=toDock
+ if(guided())toDock=-1
+ let dest=guided()?liveTarget()||returnGate:streetTarget()
+ toDock=savedDock
+ let preferred=activePort()&&cargo.n===1?1:dest[0]>26?0:dest[1]>43?1:2
+ if(guided()){
+  let d=[0,1,2].filter(n=>n!==i).sort((a,b)=>hypot(docks[a][0]-dest[0],docks[a][1]-dest[1])-hypot(docks[b][0]-dest[0],docks[b][1]-dest[1]))[0]
+  let price=!possessions.boat&&(!activePort()||cargo.n>=10)?4:0
+  return modal('Gondola','<p>Ride to '+docks[d][2]+(price?' for 4 soldi.':'. Your passage is covered.')+'</p>',[['Board for '+docks[d][2],()=>embark(i,d,false)]],'Walk instead',()=>routeMode(-1))
+ }
  for(let d of [0,1,2].sort((a,b)=>+(b===preferred)-+(a===preferred)))if(d!==i)rows.push([docks[d][2],()=>embark(i,d,false)])
  modal('Gondola','<small>'+docks[i][2]+(living&&!possessions.boat&&(!activePort()||cargo.n>=10)?' · 4 soldi':' · Free passage')+'</small><p>Choose your landing. The gondolier starts rowing. Steer with the movement keys or joystick. Press E at the landing to step off.</p>',rows,'Stay ashore')
 }
@@ -2795,6 +2818,7 @@ function embark(from,dest,race){
  afloat={from,dest,race,auto:!race,speed:0};if(race){cargo.part=0;carrierTime=time}
  ;[x,z]=landing(from);let [u,v]=waterTarget()
  yaw=heading=Math.atan2(u-x,z-v);pitch=-.23;moving=speed=0;y=0;route=null;dismiss();boatView();directions(true)
+ if(guided())return
  hint(race?'W to row · A/D to steer · Aim for gold':'Enjoy the ride · Steer to take over',4)
 }
 function boatGuide(){
@@ -2878,7 +2902,7 @@ function crest(i){
 function tradeTalk(){
  switch(cargo.n){
  case 0:
- if(guided())return stepCard('Luca','“My shipment of music is gone. Catch the thief in the red coat at the fish market!”','Find the thief',()=>shipNext())
+ if(guided())return stepCard('Luca','“Four concertos vanished from my Amsterdam shipment. Bring them back for 100 soldi. The thief in the red coat ran toward Rialto!”','Find the thief',()=>{cargo.contractSoldi=true;shipNext()})
  return modal('A knock at dawn','<small>LUCA　·　IMPORTER</small><p>“My Amsterdam shipment has vanished. Find four books of music and I’ll pay you 100 zecchini. The thief wears a red coat.”</p><p>“Take the bridge or use my gondola. The boatman is waiting just outside.”</p>',[['By gondola',()=>{shipNext();routeMode(0)}],['Walk over Rialto',()=>shipNext('Take the bridge · Find the red coat')]],'Later')
  case 2:{
  const buySeal=price=>{ledger.cash-=price;cargo.choice=price;shipNext();modal('The broken seal','<p>“A white lion on a red sail. Find that boat beside Rialto Bridge.”</p><small>'+(price?'3 soldi paid · You kept the token':'Brass token traded · No money spent')+'</small>',[],'Head to the quay')}
@@ -2889,7 +2913,7 @@ function tradeTalk(){
  shipNext();if(guided())return stepCard('The signed manifest','“Take this to the fish market. I’ll pay extra if you make it in 22 seconds.”','Deliver the manifest')
  if(living)return modal('The signed manifest','<p>“Take this to the fish market before the bell. Five extra soldi if you get there in 22 seconds.”</p>',[['On foot',()=>routeMode(-1)],['By gondola',()=>routeMode(2)]])
  modal('Beat the bell','<p>“Take this manifest to the fish market. Pass three flags within 22 seconds for a bonus. Choose your route.”</p>',[['Row the course',()=>{routeMode(2);hint('Board at Rialto Bridge · Choose Race through rings')}],['Run the quay',()=>{carrierTime=time;routeMode(-1)}]],'No rush')}]))
- case 5:return musicMarket()
+ case 5:return guided()?guidedSinger():musicMarket()
  case 6:shipNext();yaw=heading=0;pitch=-.13;return hint('Water pouring in! Run straight out!',4)
  case 9:return finaleCargo()
  }
@@ -2909,10 +2933,11 @@ function openMusic(){
  modal('The Four Seasons','<small>ANTONIO VIVALDI　·　OPUS 8, NOS. 1–4</small><p>Four concertos. Twelve movements. You carried them across Venice.</p>',editions.map((n,i)=>[n,()=>{if(!muted){vol=vol||.23;tune(i);music.currentTime=0}else hint('Sound is off');dismiss();hint(n+' · '+songs[i][0])}]),'Close')
 }
 function finaleCargo(){
- cargo.coins=100;shipNext();applause();celebrate=time+9;concertUntil=time+40;soloUntil=-1
+ if(living&&(cargo.contractSoldi||guided()&&!cargo.contractGold)){ledger.cash+=100;life.total+=100;cargo.paidSoldi=100}else cargo.coins=100
+ shipNext();applause();celebrate=time+9;concertUntil=time+40;soloUntil=-1
  if(!muted&&vol){tune(0);music.currentTime=0}
- if(guided())return stepCard('The Four Seasons','Luca pays you 100 zecchini. As he opens the shipment, a violin begins to play.<br><br>'+currentStep().title,'Continue')
- modal('The Amsterdam Shipment','<small>CHAPTER III　◆　100 ZECCHINI</small><p>Luca cuts the string. A violin begins to play.</p><p><em>La primavera · L’estate<br>L’autunno · L’inverno</em></p><p>“You carried Vivaldi’s music right past his door! That letter in your pocket? Take it to the Pietà.”</p><small>The letter remains sealed. You have yet to meet the Red Priest.</small>',[['Open the music',openMusic]],'Explore Venice')
+ if(guided())return stepCard('The Four Seasons','Luca pays you '+(cargo.paidSoldi?'100 soldi':'100 zecchini')+'. You open the first book and read the composer’s name. <em>Antonio Vivaldi.</em> A violin begins to play Spring.<br><br>Lucia has booked you a show in San Marco.','Follow the trail')
+ modal('The Amsterdam Shipment','<small>CHAPTER III　◆　'+(cargo.paidSoldi?'100 SOLDI':'100 ZECCHINI')+'</small><p>Luca cuts the string. A violin begins to play.</p><p><em>La primavera · L’estate<br>L’autunno · L’inverno</em></p><p>“You carried Vivaldi’s music right past his door! That letter in your pocket? Take it to the Pietà.”</p><small>The letter remains sealed. You have yet to meet the Red Priest.</small>',[['Open the music',openMusic]],'Explore Venice')
 }
 function watchman(i){return [-27+7*sin(time*1.24+i*pi*.62),78+i*6]}
 function portTick(dt){
@@ -2936,7 +2961,11 @@ function portTick(dt){
  if(z<70){shipNext('Out! Rescue the four scattered concertos.');return}
  }
  if(cargo.n===8&&d<2.6){
- let i=cargo.part++;chime([523,587,659,784][i],.56,.12)
+ let i=cargo.part++
+ if(guided()){
+  let calls=[[523,659,784],[784,740,587],[659,784,659],[587,523,392]]
+  calls[i].forEach((f,j)=>chime(f,.38,.11,j*.21,'triangle'))
+ }else chime([523,587,659,784][i],.56,.12)
  if(cargo.part===4)shipNext('Four concertos! Take them to the clock.')
  else {routeKey='';portSave();hint(editions[i]+' · '+cargo.part+' of 4',2.5)}
  }
@@ -3120,7 +3149,7 @@ const spots={
 let lastAudience=null,recital=null,tipCrowd=0,crowdUntil=-1,pepePos=null,throwAt=-2,bellAim=0,tipClock=0
 const workNow=()=>life.work&&landingJobs[life.work.id]
 const levelName=()=>life.stages?stages[life.stages][0]:life.shows?'Street player':life.equipped?'Apprentice':life.rep>2?'Trusted helper':life.rep?'Local helper':'New arrival'
-const stageOpen=i=>i===0?!!life.equipped:i<=life.stages+1&&life.rep>=stages[i][1]&&life.shows>=stages[i][2]&&max(0,...life.tools)>=stages[i][3]
+const stageOpen=i=>i===0?!!life.equipped:i<=life.stages+1&&((guided()&&cargo.n===10)||(life.rep>=stages[i][1]&&life.shows>=stages[i][2]))&&max(0,...life.tools)>=stages[i][3]
 const fine=()=>life.tools.includes(3)
 const artKnown=()=>caseFile.step>1||life.rep>=4
 const needWork=()=>landingJobs.map((j,i)=>i).filter(i=>!(life.ready[i]>life.age))
@@ -3141,6 +3170,44 @@ function payLife(amount,trust=1,who=''){
 function hungerLine(){return 'Day '+life.day+'　·　'+purse()+'　·　'+round(life.food)+'% full　·　★ '+life.rep}
 // Guided play derives the prompt, marker and interaction from the same saved progress.
 const guided=()=>living&&!life.explore
+function chapterName(){
+ if(!caseFile.step)return 'I · San Marco'
+ if(!marketReady())return 'II · The Frari'
+ return cargo.n<10?'III · Rialto':'Finale'
+}
+function chapterText(){
+ if(!caseFile.step)return life.rep?'A room costs 40 soldi. You have '+purse()+'.':'You arrive hungry, with no money and nowhere to sleep.'
+ if(!marketReady())return caseFile.step===1?'You have a room above the Mercerie.':'Marcello hired you to uncover a fake Titian.'
+ return cargo.n<10?'Luca needs the four missing concertos.':'Your last engagement will be at the bell tower.'
+}
+function redPhrase(){
+ if(muted)return
+ soloUntil=time+1.6
+ for(let [i,f] of [392,587,392].entries())chime(f,.5,.13,i*.42,'triangle')
+}
+function guidedGallery(msg='Follow the red from the left cloak to Mary’s dress, then down to the right cloak. What shape do you see?'){
+ modal('Titian’s Assumption','<div class="studyrow">'+panel('print')+'<div><small>THE FRARI · 1516–18</small><p>'+msg+'</p><small>'+(printReady?'Altarpiece':'Colour study')+'</small></div></div>',[
+ ['A triangle',()=>{
+ artNext(5);redPhrase()
+ stepCard('Three points of red','<span class="redline" aria-label="Low, high, low"><i></i><i></i><i></i></span>Low, high, low. You can hear the shape. Look for the copy that breaks it.','Return to Caterina')
+ }],['A straight line',()=>guidedGallery('Two cloaks sit low in the painting. Mary’s red dress is much higher. Try again.')]],'Look around')
+ showStudies()
+}
+function guidedSinger(msg='Which seller sings the shape you saw at the Frari?'){
+ let id=cargo.singer??(cargo.singer=floor(Math.random()*3));keep()
+ let tunes=[[0,2,0],[0,1,2],[2,0,2]]
+ function sing(seq){soloUntil=time+1.5;seq.forEach((v,k)=>chime([392,494,587][v],.45,.13,k*.42,'triangle'))}
+ let rows=['Pear seller','Fish seller','Spice seller'].map((who,i)=>{
+ let seq=tunes[(i-id+3)%3]
+ return [who+'   '+seq.map(n=>['▂','▅','█'][n]).join(' '),()=>{
+ sing(seq)
+ if(i!==id)return guidedSinger('That tune has a different shape. Look for low, high, low.')
+ shipNext();stepCard('A key in the basket','“You know the tune! Take my key. The music is in the gold chest. Wait until the guards move apart, then run between them.”','Find the chest')
+ }]
+ })
+ modal('The singing merchant','<p>'+msg+'</p><small>LOW　·　HIGH　·　LOW</small>',[...rows,['Hear the tune',redPhrase]],'Look around')
+}
+
 const touchControls=()=>matchMedia('(pointer:coarse)').matches
 const walkHelp=()=>touchControls()?'Move with the left stick. Swipe to turn.':'Walk with WASD or the arrow keys. Drag to turn.'
 function stepCard(title,text,button,fn=dismiss){
@@ -3164,7 +3231,7 @@ function taskCard(){
  if(afloat)return boatGuide()
  let {title,detail,action}=currentStep()
  if(action&&title===action[0]&&!detail)detail=touchControls()?'Tap the button below.':'Select the button below or press E when walking.'
- stepCard(title,detail||(action?'You’re close enough to do this now.':'Follow the gold trail. '+walkHelp()),action?action[0]:'Keep walking',action?action[1]:dismiss)
+ stepCard(title,(detail||(action?'You’re close enough to do this now.':'Follow the gold trail. '+walkHelp()))+'<br><small>'+chapterText()+'</small>',action?action[0]:'Keep walking',action?action[1]:dismiss)
  let link=document.createElement('button')
  link.className='link settings';link.textContent='Settings';link.onclick=taskSettings;$('card').append(link)
 }
@@ -3179,7 +3246,7 @@ function beginJob(i){
   '“Sweep the leaves off my terrace and I’ll make you some soup.”',
   '“I left my purse by the north arcade. Will you find it for me?”',
   '“Please find Pepe. He’s the little dog with a red collar.”',
-  '“Lucia broke a violin string. Take her this one.”'
+  '“A violinist by the Basilica broke a string. Take her this one.”'
  ]
  stepCard(person,lines[i],['Chase the pigeons','Find the crate','Pass the hat','Take the letter','Gather the oranges','Start sweeping','Find the purse','Find Pepe','Take the string'][i],()=>{
   life.work={id:i,k:0,points:points.slice()};followLife('task')
@@ -3201,7 +3268,11 @@ function currentStep(){
   return walk(landingJobs[i][2],false,title,detail+(jobHere(i)?'':' Follow the gold trail.'),'Talk to '+name,()=>beginJob(i),4.2)
  }
  if(tracking)return {point:nearestHaven().slice(0,2),title:'Find shelter',detail:'Follow the blue trail to '+nearestHaven()[2]+'.',action:['Resume task',()=>{tracking=false;routeKey='';dismiss();directions(true)}]}
- if(afloat||(toDock>=0&&west))return {point:portGoal(),title:portLabel(),action:afloat||findDock()===toDock?shipAction():null}
+ if(afloat)return {point:portGoal(),title:portLabel(),action:afloat.auto&&nearWaterDock()!==afloat.dest?null:shipAction()}
+ if(toDock>=0&&west){
+  let idx=toDock
+  return {point:portGoal(),title:portLabel(),detail:'Use the map to go back to walking.',action:findDock()===idx?['Board gondola',()=>atPier(idx)]:null}
+ }
  if(life.work){
   let {id,k,points}=life.work,j=workNow(),last=k===points.length-1
   let title=last&&j[7]||j[6],detail=''
@@ -3210,7 +3281,7 @@ function currentStep(){
   if(id===2)title=last?'Return the hat to Lucia':'Collect a tip · '+(k+1)+' of 3'
   if(id===5)title='Sweep the leaves · '+(k+1)+' of 3'
   if(id===3)title='Deliver the letter to Elena'
-  if(id===8)title='Take the string to Lucia'
+  if(id===8)title='Take the string to the violinist'
   if(id===6&&k)title='Return the purse to Beatrice'
   if(id===7&&k)title='Bring Pepe back to Tessa'
   let auto=id===0||id===4
@@ -3219,7 +3290,7 @@ function currentStep(){
  }
  // Never restart the opening for a player who already reached the later chapters.
  if(!caseFile.step&&!life.done[0]&&!life.rep&&!life.lesson&&!life.equipped)return meet(0)
- if(!caseFile.step&&(!life.lesson&&!life.equipped))return meet(2)
+ if((caseFile.step<=1&&!artKnown()||!caseFile.step||cargo.n===10&&!life.stages)&&!life.lesson&&!life.equipped)return meet(2)
  const busk=()=>({title:'Play a tune for tips',detail:'Tap the notes in order. The next note is gold.',action:['Play for tips',()=>playSet(0)]})
  if(!caseFile.step&&!life.shows)return busk()
  if((!caseFile.step&&ledger.cash<40)||(caseFile.step<=1&&!artKnown())){
@@ -3228,24 +3299,39 @@ function currentStep(){
   return busk()
  }
  if(!caseFile.step)return walk(spots.key,true,'Find Bianca at Casa della Luna','You’ve saved enough for a room of your own.','Talk to Bianca',()=>{
-  stepCard('Bianca','“Forty soldi buys you a room upstairs. Here’s the key.”','Buy the key · 40 soldi',()=>buyLife(40,()=>{
+  stepCard('Bianca','“Forty soldi buys you your own room. A collector named Marcello heard about your work. He’s waiting inside.”','Buy the key · 40 soldi',()=>buyLife(40,()=>{
    tilesOpen=null;life.friends.Bianca=1;artNext()
+   stepCard('Your first key','You came ashore with empty pockets. Now you have a home. Inside, a man in a blue coat holds a torn scrap of red paper.','Meet Marcello')
   }))
  },4.2)
  if(!marketReady()){
   let [a,b,title,,detail]=artJob(),auto=[2,3,4].includes(caseFile.step)
   if(caseFile.step===1)title='Meet Marcello in your room'
-  if(caseFile.step===4)title='Catch the last scrap on Rialto'
+  if(auto){title='Run through the red scrap · '+(caseFile.step-1)+' of 3';detail='Follow the gold trail and touch the floating red paper.'}
+  if(caseFile.step===5){title='Take the scraps to the colour merchant';detail='The order shows the colours of the paints. Match them from left to right.'}
+  if(caseFile.step===6)title='Find Caterina in San Polo'
+  if(caseFile.step===7)title='Find Titian’s painting inside the Frari'
+  if(caseFile.step===8)title='Check Caterina’s two copies'
   if(caseFile.step===9)title='Take the bill to Marcello'
-  return walk([a,b],true,title,detail,title,auto?null:artTalk,4.2)
+  let act=['','Talk to Marcello','','','','Match the colours','Talk to Caterina','Look at the painting','Compare the copies','Show Marcello the bill'][caseFile.step]
+  return walk([a,b],true,title,detail,act,auto?null:artTalk,4.2)
  }
  if(cargo.n<10){
   let auto=[1,4,7,8].includes(cargo.n),title=portLabel()
   let detail=trade[cargo.n][4]
-  if(cargo.n===1)detail='Catch the red coat circling the fish stalls.'
+  if(cargo.n===1){title='Catch the thief in red';detail='Cut across the fish stalls and touch the red coat.'}
+  if(cargo.n===2)title='Take the token to the spice trader'
+  if(cargo.n===3){title='Find the boat with a red sail';detail='Look for a white lion on a red sail by Rialto Bridge.'}
+  if(cargo.n===4){title='Run to the fish market';detail='Reach the gold marker. Beat the bell for five extra soldi.'}
+  if(cargo.n===5){title='Listen to the market sellers';detail='Find the three sellers and match their music to the shape you saw at the Frari.'}
+  if(cargo.n===6)title='Slip past the guards to the gold chest'
+  if(cargo.n===9)title='Return the music to Luca at the clock'
   if(cargo.n===2)detail='Take the token to the spice trader.'
   if(cargo.n===8)title='Pick up the music · '+(cargo.part+1)+' of 4'
-  return walk(streetTarget(),true,title,detail,trade[cargo.n][2],auto?null:tradeTalk,cargo.n===6?2.8:3.65)
+  let actionName=['Talk to Luca','','Trade the token','Check the sails','','Hear the sellers','Unlock the chest','','','Give Luca the music'][cargo.n]
+  let res=walk(streetTarget(),true,title,detail,actionName,auto?null:tradeTalk,cargo.n===6?2.8:3.65)
+  if(west)res.help=cargo.n===4&&carrierTime>0&&time-carrierTime<22?'Bonus · '+Math.ceil(22-time+carrierTime)+'s':cargo.n===1?'Cut across the stalls':cargo.n===6?'Run when the guards move apart':cargo.n===8?['Spring','Summer','Autumn','Winter'][cargo.part]:''
+  return res
  }
  if(life.stages===5)return {title:'Concert complete',detail:'Venice knows your name. You can now explore at your own pace.',action:['Explore Venice',()=>changeGuide(false)]}
  function concert(n,detail){
@@ -3354,8 +3440,9 @@ function advanceWork(){
  payLife(j[3],id===6?2:1,j[0]);celebrate=time+1.25
  if(guided()){
   directions(true)
-  let msg=['Pietro hands you a warm loaf. You eat every crumb.','Sandro takes the crate of oranges.','Lucia takes her hat and lends you a recorder.','Elena opens the letter.','Every orange is back in the basket.','Domenico brings you a bowl of hot soup. You eat it on the terrace.','Beatrice counts the coins and smiles.','Pepe jumps into Tessa’s arms.','Lucia fits the new string and plays a few notes.'][id]
-  return stepCard('+'+coinWord(j[3]),msg+'<br><br>'+currentStep().title,'Continue')
+  let msg=['You eat the warm bread. Pietro points to a cellist. “Lucia needs a hand with the crowd.”','Sandro takes the crate of oranges.','Lucia lends you a recorder. “A room costs 40 soldi. Play for the crowd to earn your share.”','Elena opens the letter. “An invitation to hear a new concerto! Come play here when you own an instrument.”','Every orange is back in the basket.','Domenico brings you a bowl of hot soup. You eat it on the terrace.','“Every coin is here! I’ll tell Marcello he can trust you. Tessa could use your help too.”','Pepe jumps into Tessa’s arms. “Giovanni has a delivery for you.”','The violinist fits the string. “Beatrice dropped something near the arcade.”'][id]
+  let roomReady=ledger.cash>=40&&!caseFile.step&&artKnown()&&life.shows
+  return stepCard('+'+coinWord(j[3]),msg+'<br><br>'+(roomReady?'You have enough for a room. Bianca lives just beyond the clock tower.':currentStep().title)+(caseFile.step?'':'<small class="rent">'+min(40,ledger.cash)+' / 40 soldi saved for a room</small>'),'Continue')
  }
  const tips=['“That’s my flour saved! Take this loaf. The musicians by the water need help too.”','“Grazie! My friend Bianca has a room to rent past the clock tower.”','“You can hear where the tune goes. Try it with me. I’ll lend you my recorder.”','“Someone who carries a score this carefully might play here one day.”','“That’s the lot! You saved my morning.”','“The tables are ready. Eat before your soup goes cold.”','“Every coin is here! I’ll tell Marcello he can trust you.”','“Pepe! Oh, I thought I’d lost him. You’ve earned a place by our fire.”','“The violin sings again! Lorenzo lets beginners try his instruments.”']
  let meal=id===0?item('Pane'):id===5?item('Zuppa di pesce'):null
@@ -3448,6 +3535,7 @@ function playSet(i){
  if(!freeNow()||i===0&&!life.equipped&&!life.lesson||i>0&&(!atStage(i)||!stageOpen(i)))return musicBook()
  let tune=['13531','12353','53123','32421','15321'][life.shows%5]
  if(i>0)tune=['','1354321','34532131','132435421','5534231251','135531243521'][i]
+ if(guided()&&i===5)tune='15132435151'
  let seq=[...tune].map(Number),pos=0,errors=0,inst=i<0?1:life.equipped||1
  function sound(n,delay=0){let f=[0,294,330,349,392,440][n]*(inst===1?2:1);chime(f,.48,.13,delay,inst>1?'triangle':'sine');chime(f*2,.27,inst>1?.036:.012,delay)}
  function hear(){seq.forEach((v,k)=>sound(v,k*.35))}
@@ -3467,13 +3555,14 @@ function playSet(i){
  applause()
  if(guided()){
   directions(true)
-  return stepCard('+'+coinWord(amount),currentStep().title,'Continue')
+  let note=!caseFile.step&&life.shows===1&&ledger.cash<40&&!life.done[8]?'Lorenzo heard you play. He has work for you at his instrument shop.':i===1&&first?'Elena heard you from her coffeehouse. She wants to hire you.':i===2&&life.stages===2&&ledger.cash>=100?'A palace invitation! You’ll need a violin for the solo.':i===3?'An opera musician in the audience invites you to rehearse.':i===4?'Lucia sends word. “They’re waiting for you at the Campanile!”':''
+  return stepCard('+'+coinWord(amount),(note?note+'<br><br>':'')+currentStep().title,'Continue')
  }
  modal('+'+coinWord(amount),'<small>'+life.shows+' shows · ★ '+life.rep+' · '+purse()+'</small><p>'+(familiar?'Try another corner for fresh ears and bigger tips. ':first?'You’re a '+stages[i][0].toLowerCase()+'! ':!errors?'Every note! ':'The crowd applauds. ')+(life.stages<5&&stageOpen(life.stages+1)?'Invitation · '+stages[life.stages+1][4]:'')+'</p>',[['Next performance',musicBook]],'Take a bow')
  }
  function paint(){
  let notes=seq.map((v,k)=>'<span style="display:inline-block;padding:5px;margin:2px;border-radius:5px;background:'+(k===pos?'#ffd577;color:#132f34':k<pos?'#1e665d;color:white':'#142f39;color:#fff')+'">'+v+'</span>').join('')
- modal(i<0?'Try the recorder':guided()&&!i?'Play for tips':stages[i][4],'<small>'+instruments[inst]+' · Tap or type 1–5</small><p>'+notes+'</p><small>'+(errors?'Follow the gold note. Keep going.':'Listen, then play the melody.')+'</small>',[...[1,2,3,4,5].map(n=>[n+' · '+['D','E','F','G','A'][n-1],()=>tap(n)]),['Hear it',hear]],'Stop playing')
+ modal(i<0?'Try the recorder':guided()&&!i?'Play for tips':stages[i][4],'<small>'+instruments[inst]+' · Tap or type 1–5</small><p class="melody">'+notes+'</p><small>'+(errors?'Follow the gold note. Keep going.':'Listen, then play the melody.')+'</small>',[...[1,2,3,4,5].map(n=>[n+' · '+['D','E','F','G','A'][n-1],()=>tap(n)]),['Hear it',hear]],'Stop playing')
  recital=tap
  }
  paint();hear()
@@ -3481,6 +3570,9 @@ function playSet(i){
 function lifeTick(dt){
  life.age+=dt
  let prev=life.food;life.food=max(0,prev-dt*(moving?.098:.057))
+ if(guided()&&life.food<20&&life.friends.Pietro&&life.loafDay!==life.day){
+ life.loafDay=life.day;life.food=min(100,life.food+38);hint('A loaf from Pietro · +38% food',2.5);liveSave()
+ }
  if(!guided()&&prev>=20&&life.food<20)hint('Hungry · Open your bag or find the bakery',4)
  if(!guided()&&!life.food&&prev)hint('Too hungry to sprint · Pietro pays in bread',5)
  if(!freeNow()||west||!life.work)return
