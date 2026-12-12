@@ -80,6 +80,7 @@ nav{display:flex;align-items:center;gap:10px}#tools{display:flex;padding:3px 8px
 @media(max-height:500px){#hud.out #quest{top:68px;max-width:50vw}#vital{top:68px}#notice{font-size:13px}}
 
 .studyrow,.chips{display:flex;align-items:center;justify-content:center;gap:14px;margin:12px 0}.studyrow canvas{height:min(37vh,33vw * 1.9,310px);width:auto;max-width:43%;border:4px ridge #bf8535;background:#342213}.studyrow>div{flex:1}.chips span{width:47px;height:52px;border-radius:14px 14px 8px 8px;box-shadow:inset 0 5px #d7ab61,inset 0 -6px #0003;display:grid;place-items:center;color:white;font:bold 20px Georgia;text-shadow:1px 1px 3px #231806}
+ .sails{display:flex;justify-content:center;gap:14px;margin-bottom:16px}.sails span{font:42px Georgia;color:white;background:#b63529;padding:12px 19px;border:2px solid #e5b663;border-radius:40% 5% 5% 5%}.sails span:last-child{background:#125980}
 </style></head><body>
 <canvas id="world"></canvas><canvas id="fx"></canvas><div id="paper" class="fill"></div><div id="flash" class="fill"></div>
 <div id="cover" class="fill"><main><h1 aria-label="Venezia">
@@ -92,7 +93,7 @@ nav{display:flex;align-items:center;gap:10px}#tools{display:flex;padding:3px 8px
 <path d="M440 20L465 16 465 228 440 226Z"/>
 <path d="M474 230L503 9 532 3 558 240 532 237 526 176 499 176 492 231ZM501 157L524 156 513 53Z"/>
 </g></svg></h1>
-<div class="strap">Two chapters · One city</div><button id="begin" class="ticket primary" disabled><i></i><span id="loading">Opening Venice…</span></button><button disabled id="direct" class="link">Arrive by gondola</button>　<button id="how" class="link">How to walk</button></main><div id="coverFooter">Venezia &nbsp; ◆ &nbsp; 1725</div></div>
+<div class="strap">Three chapters · One city</div><button id="begin" class="ticket primary" disabled><i></i><span id="loading">Opening Venice…</span></button><button disabled id="direct" class="link">Arrive by gondola</button>　<button id="how" class="link">How to walk</button></main><div id="coverFooter">Venezia &nbsp; ◆ &nbsp; 1725</div></div>
 <div id="hud" class="fill out" hidden>
 <button id="district" class="ticket" aria-label="Open walking map"><svg fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 38 42"><path d="M1 39V9l12-5 13 5 11-5v30l-12 5-12-5zM13 4v30M26 9v30"/><path d="m5 28 7-8 7 4 12-10" stroke-dasharray="3 2"/><circle cx="31" cy="14" r="2"/></svg><span><span class="tiny" id="area">Venice · 1725</span><b id="place">Riva del Sole</b></span></button>
 <nav><div class="ticket" id="tools">
@@ -471,7 +472,7 @@ function effect(){
  fx.stroke()
  }
  if(scene===1){fx.fillStyle='#f9ffffd9';for(let i=0;i<200;i++){let u=((i*331.1+sin(time+i)*26-time*11-camYaw*185)%w+w)%w,v=(i*111.42+(23+i%49)*time)%h;fx.beginPath();fx.arc(u,v,.7+i%3,0,TAU);fx.fill()}}
- atmosphere(w,h);twilight(w,h);tideLight();goldTrail(w,h);let g=fx.createRadialGradient(w*.48,h*.39,min(h,w)*.23,w*.48,h*.43,h*.6+w*.315);g.addColorStop(0,'#44201200');g.addColorStop(1,'#05263872');fx.fillStyle=g;fx.fillRect(0,0,w,h);fx.restore()
+ atmosphere(w,h);twilight(w,h);tideLight();dockSigns();goldTrail(w,h);let g=fx.createRadialGradient(w*.48,h*.39,min(h,w)*.23,w*.48,h*.43,h*.6+w*.315);g.addColorStop(0,'#44201200');g.addColorStop(1,'#05263872');fx.fillStyle=g;fx.fillRect(0,0,w,h);fx.restore()
 }
 let reflectWorld=[],cacheKey='',cacheZ,cacheColor;
 function render(){if(inside)return insideFrame();
@@ -531,7 +532,7 @@ function update(dt){
  y=groundY(x,z);
  let travel=hypot(x-oldX,z-oldZ);
  moving+=min(1,dt*13)*(min(1,travel/dt*.39)-moving);walkPhase+=travel*3.27;
- if(walkPhase>steps){steps=walkPhase+pi*.93;if(wetFeet())splash();let arch=inside||z<north(x)+6||z>47&&abs(x)>17;chime(arch?190:122,.093,.052);if(arch)chime(184,.15,.022,.093)}
+ if(walkPhase>steps){steps=walkPhase+pi*.93;if(wetFeet()||activePort()&&cargo.n===7)splash();let arch=inside||z<north(x)+6||z>47&&abs(x)>17;chime(arch?190:122,.093,.052);if(arch)chime(184,.15,.022,.093)}
  if(!inside&&!afterDark()&&!warning()&&time>bellAt){bellAt=time+29;let gain=2/(hypot(x+13,z-32)+12);chime(330,2.72,gain);chime(665,1.85,gain/3);chime(247,2.21,gain,.92)}
 }
 function look(){
@@ -856,8 +857,8 @@ let endShown=false;let seated=false,overlook=false,intro=-1,skipFilm=false,final
 const views=[['Piazzetta',0,124,0],['Basilica',-46,5,1.628],['Clock tower',-6,4,.05],['Campanile',1,36,-1.28],['Procuratie',-92,16,-1.57],['San Geminiano',-111,17,-pi/2],['Doges’ Palace',-12,59,1.96],['Lagoon',0,106,pi]];
 const stroll=[[0,98],[-8,84],[0,57],[1,18],[5,8],[-54,-18],[-93,16],[-134,17],[-99,23],[-35,20],[-1,17],[2,61],[2,121]];
 const skies=['Golden hour','Snowfall','Night','Summer rain','Dawn','Afternoon','Fog'];
-const preview=typeof location!=='undefined'&&new URLSearchParams(location.search).get('preview')==='art'
-const voiceKey=preview?'venice-art-voices':'living-voices-1'
+const demoID=typeof location!=='undefined'&&new URLSearchParams(location.search).get('preview'),portPreview=demoID==='rialto',preview=portPreview||demoID==='art'
+const voiceKey=portPreview?'venice-rialto-voices':preview?'venice-art-voices':'living-voices-1'
 const heard=new Set(),collected=new Set();
 function restore(){
  try{let p=JSON.parse(localStorage.getItem(voiceKey));p.h.forEach(i=>heard.add(i));p.c.forEach(i=>collected.add(i))}catch{}
@@ -870,7 +871,7 @@ function lightMenu(){
 }
 function skip(){startWalk()}
 function optionsHere(){
- if(west)return artAction()
+ if(west)return shipAction()||artAction()
  if(inside)return z>26.3&&abs(x)<3.4?['Exit to Piazza',toSquare]:['Look up',liftEyes]
  if(intro<0&&!overlook&&!seated&&x>14&&abs(z)<6.2)return ['Enter Basilica',enterBasilica]
 
@@ -886,7 +887,7 @@ function optionsHere(){
  return act||null
 }
 function interact(){let opt=optionsHere();if(opt){route=null;opt[1]()}}
-function step(dt){tickCycle(dt);if(paused)return;if(inside)return insideStep(dt);if(west){update(dt);look();artTick(dt);ambient();return}townTick(dt);
+function step(dt){tickCycle(dt);if(paused)return;if(inside)return insideStep(dt);if(west){if(afloat)rowBoat(dt);else{update(dt);look();artTick(dt)}ambient();return}townTick(dt);
  if(overlook&&finale>0&&time>finale&&!endShown){
  curtain()
  }
@@ -916,7 +917,8 @@ function hud(){nightHud();$('hud').classList.toggle('out',!inside);
  $('church').hidden=true
  if(inside)return insideHud()
  $('quest').hidden=intro>=0||seated||overlook
- let label=(gig()?(runData.n+1)+'/10　':west&&artJob()?'II · '+(caseFile.step+1)+'/10　':'II　')+instruction()
+ let label=(activePort()?'III · '+(cargo.n<10?(cargo.n+1)+'/10　':''):gig()?(runData.n+1)+'/10　':west&&artJob()?'II · '+(caseFile.step+1)+'/10　':'II　')+instruction()
+ if(afloat&&afloat.auto&&nearWaterDock()===afloat.dest)label='Arrived · Step off'
  if(tracking)label='Shelter · '+nearestHaven()[2];else if(racing!==null)label+=' · '+max(0,24-floor(time-racing))+'s'
  if($('quest').textContent!==label)$('quest').textContent=label
  $('shops').textContent='◆ '+purse()+'　Bag'
@@ -947,7 +949,7 @@ function musicState(){
  if(voiceGain)voiceGain.gain.value=muted?0:1
 }
 function tune(i){
- track=i;if(storm())i=1;musicState();music.muted=muted;music.volume=vol;
+ track=i;if(storm()&&time>=concertUntil)i=1;musicState();music.muted=muted;music.volume=vol;
  if(!vol||muted){music.pause();return}
  let url='https://jasonatkinson123-sketch.github.io/vivaldi-find-the-music/assets/audio/four-seasons/'+songs[i][1]+'.mp3';
  if(music.src!==url)music.src=url;
@@ -982,7 +984,7 @@ function ambient(){
  let shore=clamp((camZ-76)/55,0,1);
  coast.gain.value=streets*(.026+shore*(.16+.074*sin(time*1.8)));wind.gain.value=(z>46&&x< -22?.16:1)*streets*(storm()?.15:scene===3?.095:afterDark()?.043:.006);
  let closest=west?50:min(...artists.map(([a,b])=>hypot(camX-a,camZ-b)));
- music.volume=storm()&&finale<=time&&soloUntil<=time?min(1,vol*(.8+seaHeight()*.66)):vol*(afterDark()&&!whereSafe()?.18:1)*(finale>time||soloUntil>time?.07:clamp(closest/21,.13,1));
+ music.volume=time<concertUntil?vol:storm()&&finale<=time&&soloUntil<=time?min(1,vol*(.8+seaHeight()*.66)):vol*(afterDark()&&!whereSafe()?.18:1)*(finale>time||soloUntil>time?.07:clamp(closest/21,.13,1));
  if(muted||paused||time<soloUntil||time<finale)return;
  let beat=floor(time/.34);if(beat===prevBeat)return;prevBeat=beat;
  if(west||storm()||afterDark()&&!whereSafe())return;
@@ -1043,7 +1045,7 @@ const folk=[
 
 ]
 
-const mainKey=preview?'venice-art-demo':'living1725-1'
+const mainKey=portPreview?'venice-rialto-demo':preview?'venice-art-demo':'living1725-1'
 const ledger={cash:30,bag:{},met:{},gifts:{},orders:{},score:0,mask:'',jobs:{},tips:0}
 try{Object.assign(ledger,JSON.parse(localStorage.getItem(mainKey)||'{}'))}catch{}
 const keep=()=>{try{localStorage.setItem(mainKey,JSON.stringify(ledger))}catch{}}
@@ -1165,6 +1167,7 @@ const gig=()=>gigs[runData.n]
 const goal=()=>!gig()?artGoal():runData.n===5?[-114+14*cos(escapePhase),12+7*sin(escapePhase*2)]:gig()?.[3][runData.k]
 function instruction(){
  let g=gig(),{n,k}=runData
+ if(!g&&west&&(activePort()||afloat||toDock>=0))return portLabel()
  if(!g)return west?(artJob()?.[2]||'Return to San Marco')+(paperStart!==null&&caseFile.step<5?' · '+max(0,25-floor(time-paperStart))+'s':''):'Walk to the clock tower'
  if(n===2&&k)return 'Deliver to Elena'
  if(n===7&&k)return 'Fix the violin'
@@ -1179,6 +1182,8 @@ function startWalk(){
 }
 function questButton(){
  if(tracking){tracking=false;routeKey='';directions(true);return}
+ if(afloat)return boatGuide()
+ if(toDock>=0)return routeMode(-1)
  if(!gig())return artNotes()
  modal(gig()[0],'<small>Quest '+(runData.n+1)+' of 10　·　+'+gig()[4]+' soldi</small><p>'+gig()[2]+'</p><small>'+instruction()+'　·　Follow the gold trail</small>',[['Walking map',map]],'Keep walking')
 }
@@ -1191,7 +1196,7 @@ function replay(){
  modal('Another round?','<p>Restart the ten quests here. Keep your money and purchases.</p>',[['Start again',()=>{Object.assign(runData,{n:0,k:0,earned:0,bonus:0,last:null});escapePhase=0;racing=null;routeKey='';keep();dismiss();hint('Follow the gold trail')}]],'Keep exploring')
 }
 function menu(){
- if(west)return modal(artDistrict(),'<small>II　·　The Stolen Red　◆　'+purse()+'</small>',[['Case notes',artNotes],['Map',artMap],['Hearts & tides',nightHelp],['Satchel',satchel],['Sound',tracks],['Camera',lenses],['Performance',performanceMenu],['History',artHistory]])
+ if(west)return modal(artDistrict(),'<small>'+(marketReady()?'III　·　The Amsterdam Shipment':'II　·　The Stolen Red')+'　◆　'+purse()+'</small>',[['Case notes',artNotes],['Map',artMap],['Hearts & tides',nightHelp],['Satchel',satchel],['Sound',tracks],['Camera',lenses],['Performance',performanceMenu],['History',marketReady()?cargoHistory:artHistory],...travelChoices()])
  modal('San Marco','<small>'+purse()+'　·　'+runData.n+' / 10</small>',[['Hearts & tides',nightHelp],['Quest log',journal],['Satchel',satchel],['How to play',help],['Sound',tracks],['Camera',lenses],['Weather',lightMenu],['Performance',performanceMenu],['History',historyCard]])
 }
 function help(){
@@ -1212,6 +1217,7 @@ function ensureTiles(){
  }
 }
 function directions(force=false){
+ if(afloat){path=[[x,z],waterTarget()];return}
  let t=tracking?nearestHaven():goal()
  if(!t){path=[];return}
  let id=cell(...t)
@@ -1249,7 +1255,7 @@ function goldTrail(w,h){
  let p=point(t[0],groundY(...t)+2.65,t[1],.0001),dir=Math.atan2(aim[0]-x,z-aim[1])-yaw,rel=Math.atan2(sin(dir),cos(dir))
  let on=p&&p[0]>26&&p[0]<w-26&&p[1]>80&&p[1]<h-95
  let mark=on?[p[0],p[1]-7+4*sin(time*3)]:[w*.5+clamp(rel,-1,1)*(w*.5-36),h*.46]
- if(!on||d<40){
+ if(!on||d<40||afloat){
  fx.translate(...mark);fx.fillStyle='#522112';fx.strokeStyle=tracking?'#53f6ff':'#ffcf69';fx.lineWidth=2;fx.beginPath();fx.arc(0,0,17,0,TAU);fx.fill();fx.stroke()
  fx.fillStyle='#ffe299';fx.font='bold 20px Georgia';fx.textAlign='center';fx.textBaseline='middle'
  if(!on)fx.rotate(clamp(rel,-pi/2,pi/2))
@@ -1428,7 +1434,7 @@ function leaveSeat(){
 }
 function satchel(){
  let entries=Object.keys(ledger.bag).filter(item)
- modal('Your bag','<small>◆ '+purse()+'</small>'+(caseFile.step?'<small>⚿　Casa della Luna · Room key'+(caseFile.step===10?'<br>Sealed letter for Antonio Vivaldi':'')+'</small>':'')+'<p>'+(entries.length?'Tap an item to use it.':'Empty for now. Look for shops under the arches.')+'</p>',entries.map(n=>[n+' × '+ledger.bag[n],()=>useGood(item(n))]))
+ modal('Your bag','<small>◆ '+purse()+(cargo.coins?'　·　'+cargo.coins+' zecchini':'')+'</small>'+(caseFile.step?'<small>⚿　Casa della Luna · Room key'+(caseFile.step===10?'<br>Sealed letter for Antonio Vivaldi':'')+'</small>':'')+'<p>'+(entries.length?'Tap an item to use it.':'Empty for now. Look for shops under the arches.')+'</p>',entries.map(n=>[n+' × '+ledger.bag[n],()=>useGood(item(n))]))
 }
 function useGood(g){
  if(!ledger.bag[g.it])return satchel()
@@ -1919,7 +1925,8 @@ function tideLight(){
 // Intersect the view with a rising water plane. Read the dry frame above
 // the horizon for rippled reflections without rendering the square twice.
 function floodPlane(){
- let h=seaHeight()
+ let localFlood=activePort()&&cargo.n===7&&!flooding(),h=localFlood?.09+.046*cargo.water:seaHeight()
+ if(afloat)return
  if(h<=0||intro>=0||camY<=h)return
  let mid=H*.465+F*sp/cp,base=(camY-h)*F,blue=rgb('#497887'),silver=rgb('#c7e9e5')
  for(let j=max(0,Math.ceil(mid));j<H;j++){
@@ -1930,7 +1937,8 @@ function floodPlane(){
  let phase=sin(j*13.14+time*2.4),r=clamp(floor(2*mid-j+phase*min(5,(j-mid)*.08)),0,j-1)*W
  let opacity=clamp(.25+h*1.36,0,.89),tint=blend(blue,fog,min(.69,d/125))
  for(let i=0;i<W;i+=4,a+=4*dx,b+=4*dz){
- if(west?(b<34&&a< -115||a>43&&b>64&&b<78||hypot(a+29,b-4)<6||hypot(a+85,b-55)<6):(b>132||b>45&&a< -22||a>14&&abs(b)<6.2||(a+13)**2+(b-32)**2<100))continue
+ if(localFlood&&(a< -39||a> -15||b<71||b>95))continue
+ if(west?(b<34&&a< -115||a>43&&b>64&&b<78||hypot(a+29,b-4)<6||hypot(a+85,b-55)<6||hypot(a+29,b-41)<6):(b>132||b>45&&a< -22||a>14&&abs(b)<6.2||(a+13)**2+(b-32)**2<100))continue
  let k=j*W+i
  if(depth[k]>inv&&depth[k+3]>inv)continue
  let wave=sin(i*.046+time*1.7+phase*5+j*.29)
@@ -1961,6 +1969,7 @@ const towardsDawn=()=>watch.clock<60
 const lightTime=()=>afterDark()?2:towardsDawn()?4:watch.clock<315?5:0
 let daylight=null
 function whereSafe(){
+ if(afloat)return 'Gondola'
  if(west)return artShelter(x,z)
  if(inside)return 'Basilica'
  if(overlook)return 'Bell tower'
@@ -2012,6 +2021,7 @@ function nightHud(){
  if(label!==box.textContent){box.textContent=label;box.className='ticket '+mode}
 }
 function nightHelp(){
+ if(afloat)return boatGuide()
  let b=[]
  if(!inside&&!overlook&&!seated)b.push([tracking?'Follow quest':'Find shelter',()=>{tracking=!tracking;routeKey='';dismiss();directions(true)}])
  if(!inside&&!overlook)b.push(['Walking map',map])
@@ -2049,7 +2059,7 @@ function tickCycle(dt){
  if(!inside&&!showing){hint('30 seconds to nightfall · Blue lights mean safety',5);for(let i=0;i<3;i++)chime(220,2.7,.15,i*1.1)}
  }
  if(before<480&&afterDark())markNight()
- if(time>=saveClock){if(west)caseFile.pos=[x,z,yaw];saveClock=time+5;keep()}
+ if(time>=saveClock){if(west&&!afloat)caseFile.pos=[x,z,yaw];saveClock=time+5;keep()}
  let refuge=whereSafe()
  if(refuge){
  if(refuge!==lastCover){repair=0;tracking=false;routeKey='';if(!showing&&!inside&&(flooding()||afterDark()||watch.hp<5))hint('Safe · Rest here to heal',2.5)}
@@ -2189,10 +2199,10 @@ const caseFile=ledger.stolenRed||(ledger.stolenRed={step:0,away:false,pos:null,p
 let west=false,homeCity,artCity,artPrint,artImage,printReady=false
 const artURL='https://upload.wikimedia.org/wikipedia/commons/f/f2/Tiziani,_assunta_01.jpg'
 const bridges=[[-4,32,12,5.8,2.15],[-54,-40,27,3.2,1.15],[-105,-98,58,2.8,.65]]
-const banks=[[32,-8,61,115],[-40,-10,-4,42],[-98,8,-54,70],[-146,34,-105,81],[-137,6,-115,36]]
-const westHavens=[[49,71,'Your room'],[-29,4,'Colour shop'],[-85,55,'Studio'],[-126,22,'Frari']]
+const banks=[[32,-8,61,115],[-40,-10,-4,98],[-98,8,-54,70],[-146,34,-105,81],[-137,6,-115,36]]
+const westHavens=[[49,71,'Your room'],[-29,4,'Colour shop'],[-85,55,'Studio'],[-126,22,'Frari'],[-29,41,'San Giacomo']]
 const westMoon=[[36,52],[-19,29],[-64,21],[-91,64],[-139,46]]
-const westDrops=[[39,20],[-12,29],[-67,48]]
+const westDrops=[[39,20],[-9,28],[-67,48]]
 const westPatrol=[[43,89],[39,32],[-18,22],[-34,34],[-69,43],[-94,21],[-119,64]]
 const gate=[-4,-26],returnGate=[48,109]
 const artSteps=[
@@ -2209,8 +2219,8 @@ const artSteps=[
 ]
 let paperStart=null,visitorWalk=0
 const artJob=()=>artSteps[caseFile.step]
-const artGoal=()=>west?(artJob()?.slice(0,2)||returnGate):gate
-const artDistrict=()=>x>32?(whereSafe()?'Casa della Luna':'Mercerie'):x>=-4?'Ponte di Rialto':x>=-40?'Rialto market':x>=-98?'San Polo':z<34?'Inside the Frari':'Campo dei Frari'
+const artGoal=()=>west?portGoal():gate
+const artDistrict=()=>afloat?'Grand Canal':x< -4&&x> -40&&z>=70?'Warehouse':x< -4&&x> -40&&z>51?'Pescheria':x>32?(whereSafe()?'Casa della Luna':'Mercerie'):x>=-4?'Ponte di Rialto':x>=-40?'Rialto market':x>=-98?'San Polo':z<34?'Inside the Frari':'Campo dei Frari'
 function artFloor(a,b){
  for(let [l,r,v,w,h]of bridges)if(a>l&&a<r&&abs(b-v)<=w+.5)return h*(1-abs(2*(a-l)/(r-l)-1))
  return 0
@@ -2232,7 +2242,7 @@ function artLabel(txt,width=4){
  c.fillStyle='#103337';c.fillRect(0,0,256,256);c.strokeStyle='#d5974e';c.lineWidth=7;c.strokeRect(5,9,246,238)
  c.save();c.scale(1,4);c.fillStyle='#ffe8b5';c.textAlign='center';c.font='bold 29px Georgia';c.fillText(txt,128,43,229);c.restore()
  },50)
- return tile
+ tile.lettering=true;return tile
 }
 function artBuild(){
  list=staticWorld
@@ -2251,7 +2261,7 @@ function artBuild(){
  box((l+r)/2,-1.4,(t+u)/2,r-l,1.38,u-t,'#a68267')
  }
  let i=0
- for(let [a,b,c,d]of [[61,-10,73,120],[21,-20,61,-8],[-41,-22,-3,-10],[-41,42,-4,53],[-99,-5,-53,8],[-98,70,-54,81],[-146,81,-105,92],[-157,9,-146,81],[-146,19,-137,34],[-115,18,-105,34],[31,115,61,126],[44,20,60,64],[32,79,41,114],[-75,8,-55,19],[-98,39,-79,49],[-75,53,-54,69]]){
+ for(let [a,b,c,d]of [[61,-10,73,120],[21,-20,61,-8],[-41,-22,-3,-10],[-99,-5,-53,8],[-98,70,-54,81],[-146,81,-105,92],[-157,9,-146,81],[-146,19,-137,34],[-115,18,-105,34],[31,115,61,126],[44,20,60,64],[32,79,41,114],[-75,8,-55,19],[-98,39,-79,49],[-75,53,-54,69]]){
  let n=Math.ceil(max(c-a,d-b)/17)
  for(let j=0;j<n;j++){let U=k=>mix(a,c,k/n),V=k=>mix(b,d,k/n)
  if(c-a>d-b)house(U(j),b,U(j+1),d,i++);else house(a,V(j),c,V(j+1),i++)}
@@ -2405,6 +2415,7 @@ function artBuild(){
  }
  for(let a of [2.04,25.96])wall(a,b,a,b+k*2,artFloor(a,12),artFloor(a,12)+3.43,panels)
  }
+ marketQuarter(block,house,frame,panels)
  reflectWorld=staticWorld.filter(q=>q.pad>3)
  bundle()
 }
@@ -2471,17 +2482,17 @@ function swapCity(out){
  grace=time+6
 }
 function enterStreet(out,resume=false){
- swapCity(out);caseFile.away=out
+ afloat=null;toDock=-1;swapCity(out);caseFile.away=out
  let p=out?[48,104,0]:[-4,-24,pi]
  if(resume&&out&&caseFile.pos&&artOpen(...caseFile.pos))p=caseFile.pos
  ;[x,z,yaw]=p;heading=yaw;y=groundY(x,z);pitch=-.13;moving=speed=0;route=null;overlook=seated=false;intro=-1;startAt=time
  if(out)caseFile.pos=p;else runData.last=p
  dismiss();weather();look();directions(true);keep()
- hint(out?'Chapter II　·　The Stolen Red':'Back in San Marco',3)
+ hint(out?marketReady()?'Chapter III · The Amsterdam Shipment':'Chapter II　·　The Stolen Red':'Back in San Marco',3)
 }
 function artCast(){
  list=dynamic=[]
- if(!hideHero)cloth(x,y,z,heading,1,walkPhase,moving)
+ if(!hideHero&&!afloat)cloth(x,y,z,heading,1,walkPhase,moving)
  for(let [a,b,i]of [[51,81,3],[50-visitorWalk,68+visitorWalk*2.1,4],[-29,2.8,5],[-83,53,6],[-120,19,2],[-18,34,0],[-13,2,1],[-64,42,7]]){
  if(i===4&&(!caseFile.step||caseFile.step===10))continue
  human(a,b,Math.atan2(x-a,b-z),i,i===4&&visitorWalk>0&&visitorWalk<1?time*6:0)
@@ -2491,8 +2502,8 @@ function artCast(){
  let t=time*.23+i*1.8
  human(a+dx*sin(t)+i%3,b+dz*sin(t)+i%4,Math.atan2(dx*cos(t),-dz*cos(t)),i%9,time*6+i)
  }
- for(let [a,b]of [[6,42],[25,65],[18,-3],[-46,12]])if(hypot(x-a,z-b)<85)boat(a,b+5*sin(time*.15+a),0,false)
- if(hypot(x-14,z-33)<100)boat(15,21+42*(1+sin(time*.079)),pi,true)
+ for(let [a,b]of [[18,-3],[-46,12]])if(hypot(x-a,z-b)<85)boat(a,b+5*sin(time*.15+a),0,false)
+ canalActors()
  if(caseFile.step>=2&&caseFile.step<=4){
  let [a,b]=artGoal(),v=artFloor(a,b)+1.27+.24*sin(time*3)
  box(a,v,b,.78,.59,.06,'#f03822',time*2);box(a,v+.14,b,.8,.08,.09,bone,time*2)
@@ -2502,12 +2513,13 @@ function artCast(){
 }
 function artNext(prize=0){
  caseFile.step++;if(caseFile.step===1){refuges[0]=artCity.refuges[0]=westHavens[0]}caseFile.paid+=prize;ledger.cash+=prize;routeKey='';tracking=false
- if(west)caseFile.pos=[x,z,yaw]
+ if(west&&!afloat)caseFile.pos=[x,z,yaw]
  keep();dismiss();directions(true)
  for(let j=0;j<3;j++)chime([392,494,587][j],.46,.094,.11*j)
  hint((artJob()?.[2]||'The Stolen Red · Case closed')+(prize?'　+'+prize+' soldi':''),3.4)
 }
 function artTick(dt){
+ portTick(dt)
  if(caseFile.step===1&&z<78&&x>43)visitorWalk=min(1,visitorWalk+dt*.65)
  
  if(caseFile.step>=2&&caseFile.step<=4){
@@ -2569,7 +2581,7 @@ function compareArt(msg='One study moves the right-hand red cloak to the middle.
 }
 function finishCase(report){
  caseFile.report=report;artNext(report?30:25);watch.hp=5;keep();applause();celebrate=time+5;phrase(1)
- modal('The Stolen Red','<small>CHAPTER II　◆　CASE CLOSED</small><p>“I was the buyer,” says Marcello. “I nearly paid a fortune. You saved my purse and Caterina’s name.”</p><p>'+(report?'The copyist prints your warning. No one buys the fake.':'Caterina signs both studies and hangs them side by side.')+'</p><p>A violin sounds in the street. A letter slides under your door. <em>For Don Antonio Vivaldi. Deliver by hand.</em> When you look outside, the musician is gone.</p><small>+'+(report?30:25)+' soldi　·　Framed print unlocked in your room</small>',[['View the print',()=>gallery(false)]],'Keep exploring')
+ modal('The Stolen Red','<small>CHAPTER II　◆　CASE CLOSED</small><p>“I was the buyer,” says Marcello. “I nearly paid a fortune. You saved my purse and Caterina’s name.”</p><p>'+(report?'The copyist prints your warning. No one buys the fake.':'Caterina signs both studies and hangs them side by side.')+'</p><p>A violin sounds in the street. A letter slides under your door. <em>For Don Antonio Vivaldi. Deliver by hand.</em> When you look outside, the musician is gone.</p><small>+'+(report?30:25)+' soldi　·　Framed print unlocked in your room</small>',[['View the print',()=>gallery(false)]],'Chapter III · Wake at dawn',()=>{watch.clock=0;masks.length=0;chased=0;weather();keep();dismiss();yaw=heading=pi;look();chime(165,.17,.17);chime(165,.17,.17,.26);hint('A knock! Speak to Luca in the green coat.',4)})
 }
 function artTalk(){
  switch(caseFile.step){
@@ -2583,19 +2595,388 @@ function artTalk(){
  }
 }
 function artNotes(){
+ if(marketReady())return cargoNotes()
  let job=artJob()
- modal(job?job[3]:'The Stolen Red','<small>CHAPTER II　·　'+caseFile.step+' / 10　·　'+caseFile.paid+' soldi earned</small><p>'+(job?job[4]:'Case closed. Your next delivery is addressed to Antonio Vivaldi. Explore the city or return to the Piazza.')+'</p>'+(!west?'<small>Walk under the clock tower to enter the Mercerie.</small>':''),[['Walking map',map],['History',artHistory]],'Keep walking')
+ modal(job?job[3]:'The Stolen Red','<small>CHAPTER II　·　'+caseFile.step+' / 10　·　'+caseFile.paid+' soldi earned</small><p>'+(job?job[4]:'Case closed. Your next delivery is addressed to Antonio Vivaldi. Explore the city or return to the Piazza.')+'</p>'+(!west?'<small>Walk under the clock tower to enter the Mercerie.</small>':''),[['Walking map',map],['History',artHistory],...(west?travelChoices():[])],'Keep walking')
 }
 function artHistory(){
  modal('Venice in colour','<p>Titian died in 1576. His <em>Assumption</em> was painted in 1516–18 for the Frari, where a Venetian in 1725 could see it.</p><p>The mystery, characters, studies and rent are fictional. Streets and buildings are compressed for play.</p><small><a href="https://www.nationalgallery.org.uk/artists/titian" target="_blank" rel="noopener">National Gallery</a> · <a href="https://commons.wikimedia.org/wiki/File:Tiziani,_assunta_01.jpg" target="_blank" rel="noopener">Titian via Wikimedia Commons</a></small>',[],'Back',artNotes)
 }
 function artMap(){
+ directions(true)
  let t=tracking?nearestHaven():artGoal()
- modal('Across Venice','<svg viewBox="-152 -16 220 143" style="width:100%;max-height:46vh" role="img" aria-label="Walking route across three bridges"><rect x="-152" y="-16" width="220" height="143" fill="#145060"/>'+banks.map(([l,v,r,b])=>'<rect x="'+l+'" y="'+v+'" width="'+(r-l)+'" height="'+(b-v)+'" fill="#ebcf99"/>').join('')+bridges.map(([l,r,v,w])=>'<rect x="'+l+'" y="'+(v-w)+'" width="'+(r-l)+'" height="'+2*w+'" fill="#fff1ca"/>').join('')+'<polyline points="'+path.map(p=>p.join(',')).join(' ')+'" fill="none" stroke="#b85a26" stroke-width="1.5"/>'+moonMap()+'<g font-size="6" font-weight="bold" fill="#322933" text-anchor="middle"><text x="-126" y="41">FRARI</text><text x="-76" y="34">SAN POLO</text><text x="14" y="14">RIALTO</text><text x="46" y="91" transform="rotate(-90 46 91)">MERCERIE</text></g><circle cx="'+t[0]+'" cy="'+t[1]+'" r="4" fill="#ffbf32" stroke="#623723"/><circle cx="'+x+'" cy="'+z+'" r="3.4" fill="#d72818" stroke="white"/></svg><small>Red is you · Gold is your destination · Blue is shelter</small>',[],'Keep walking')
+ modal('Across Venice','<svg viewBox="-152 -16 220 143" style="width:100%;max-height:46vh" role="img" aria-label="Walking route across three bridges"><rect x="-152" y="-16" width="220" height="143" fill="#145060"/>'+banks.map(([l,v,r,b])=>'<rect x="'+l+'" y="'+v+'" width="'+(r-l)+'" height="'+(b-v)+'" fill="#ebcf99"/>').join('')+bridges.map(([l,r,v,w])=>'<rect x="'+l+'" y="'+(v-w)+'" width="'+(r-l)+'" height="'+2*w+'" fill="#fff1ca"/>').join('')+'<polyline points="'+path.map(p=>p.join(',')).join(' ')+'" fill="none" stroke="#b85a26" stroke-width="1.5"/>'+moonMap()+docks.map(([a,b])=>'<text x="'+a+'" y="'+(b+2)+'" font-size="9" fill="#fefefe" stroke="#153d46" stroke-width=".5" text-anchor="middle">⚓</text>').join('')+'<g font-size="6" font-weight="bold" fill="#322933" text-anchor="middle"><text x="-22" y="56">FISH</text><text x="-22" y="85">CARGO</text><text x="-126" y="41">FRARI</text><text x="-76" y="34">SAN POLO</text><text x="14" y="14">RIALTO</text><text x="46" y="91" transform="rotate(-90 46 91)">MERCERIE</text></g><circle cx="'+t[0]+'" cy="'+t[1]+'" r="4" fill="#ffbf32" stroke="#623723"/><circle cx="'+x+'" cy="'+z+'" r="3.4" fill="#d72818" stroke="white"/></svg><small>Red · You　 Gold · Goal　 Blue · Shelter　 ⚓ · Gondola</small>',travelChoices(),'Resume')
 }
 
-if(typeof window!=='undefined')window.addEventListener('pagehide',()=>{if(west)caseFile.pos=[x,z,yaw];keep()})
-Promise.all([images(),decorate()]).then(()=>{square();surrounds();marketBuild();bundle();ready=true;if(preview){document.querySelector('.strap').textContent='Chapter II · Separate preview';$('direct').hidden=true}$('direct').disabled=false;$('begin').disabled=false;$('loading').textContent=preview?'The Stolen Red':runData.last?'Continue playing':'Start playing'}).catch(err=>{console.error(err);$('loading').textContent='Reload';$('begin').disabled=false;$('begin').onclick=()=>location.reload()})
+// Chapter III. All landings connect to the same walking grid.
+const cargo=ledger.shipment||(ledger.shipment={n:0,part:0,bonus:0,coins:0,alert:0,water:0,choice:0})
+if(portPreview&&!ledger.harbourDemo){ledger.harbourDemo=true;Object.assign(caseFile,{step:10,away:true,pos:[49,69,pi]});watch.clock=64;ledger.cash=59;keep()}
+const docks=[[33,70,'Casa Luna'],[-5,61,'Fish market'],[-5,25,'Rialto Bridge']]
+const landing=i=>[i?1.5:26.5,docks[i][1]]
+cargo.alert=0;let afloat=null,toDock=-1,carrierTime=0,runnerTime=0,strokeAt=0,concertUntil=-1
+const marketReady=()=>!gig()&&caseFile.step===10
+const activePort=()=>west&&marketReady()
+const waterRun=[[9,35],[16,47],[7,56]]
+const footRun=[[-10,35],[-11,45],[-10,56]]
+const folios=[[-33,63],[-12,50],[-22,31],[-12,8]]
+const editions=['La primavera','L’estate','L’autunno','L’inverno']
+const trade=[
+ [48,76,'Answer the knock','A knock at dawn','A merchant is knocking at your room. Look for the green coat just inside the front door.'],
+ [-23,55,'Catch the pickpocket','Something fishy','Walk over Rialto or take a gondola across the Grand Canal. Catch the red coat circling the fish stalls. Cut across the middle!'],
+ [-31,32,'Trade for the seal','The spice trader','Bring the recovered token to the spice counter. Buy a lead with the token or pay the asking price.'],
+ [-9,25,'Identify the boat','The wrong boat','The merchant saw three boats. Match the symbol and sail colour to your seal.'],
+ [-10,35,'Deliver the manifest','Beat the bell','Run through three pennants on the quay or board at the bridge and steer through three floating rings. A quick run earns five extra soldi.'],
+ [-17,62,'Find the singer','The singing merchant','Hear the secret call. Compare three merchant tunes and find the singer who knows the warehouse password.'],
+ [-27,90,'Open the strongbox','The night watch','Enter the warehouse through the wide doors. Slip between the guards when the centre is clear. The gold chest is at the back.'],
+ [-27,67,'Escape the flood','Water at the door','Run north through the open doors before the warehouse fills. You keep your progress if the water catches you.'],
+ [-33,63,'Save the music','Four missing books','Gather the four bundles scattered between the market and the bridge. Each contains one concerto.'],
+ [-29,41,'Deliver the shipment','Under the clock','Return to the merchant at the clock of San Giacomo. Collect your reward and open the shipment.']
+]
+function streetTarget(){
+ if(!marketReady())return artJob()?.slice(0,2)||returnGate
+ if(cargo.n===1)return [-22+8*cos(runnerTime),55+3.2*sin(runnerTime)]
+ if(cargo.n===4)return footRun[cargo.part]
+ if(cargo.n===8)return folios[cargo.part]
+ return trade[cargo.n]?.slice(0,2)||returnGate
+}
+function waterTarget(){
+ if(afloat.race&&cargo.n===4)return waterRun[cargo.part]
+ return landing(afloat.dest)
+}
+function portGoal(){return afloat?waterTarget():toDock>=0?docks[toDock].slice(0,2):streetTarget()}
+function portLabel(){
+ if(afloat)return afloat.race&&cargo.n===4?'Row through rings · '+cargo.part+'/3':'Dock · '+docks[afloat.dest][2]
+ if(toDock>=0)return 'Board at '+docks[toDock][2]
+ let job=trade[cargo.n]
+ if(!job)return 'Shipment delivered · Explore'
+ return job[2]+(cargo.n===8?' · '+cargo.part+'/4':cargo.n===4?' · '+cargo.part+'/3':cargo.n===7?' · '+max(0,Math.ceil(16-cargo.water))+'s':'')
+}
+function findDock(){
+ let choice=-1,dist=4
+ docks.forEach(([a,b],i)=>{let d=hypot(a-x,b-z);if(d<dist){choice=i;dist=d}})
+ return choice
+}
+function routeMode(i){
+ toDock=i;tracking=false;routeKey='';dismiss();directions(true)
+ hint(i<0?'Follow the gold trail on foot':'Gold trail · '+docks[i][2]+' landing',3)
+}
+function travelChoices(){
+ if(afloat)return [['Gondola controls',boatGuide]]
+ let i=x>=12?0:z>43?1:2
+ return [[toDock>=0?'Go on foot':'Find a gondola',()=>routeMode(toDock>=0?-1:i)]]
+}
+function cargoNotes(){
+ let job=trade[cargo.n]
+ modal(job?job[3]:'The Amsterdam Shipment','<small>CHAPTER III　·　'+cargo.n+' / 10　·　'+cargo.coins+' zecchini</small><p>'+(!west?'Walk through the clock tower into the Mercerie. ': '')+(job?job[4]:'The four concertos are safe. Keep the sealed letter for Vivaldi. Explore by gondola or return to San Marco.')+'</p>'+(cargo.n===3?'<small>Your seal · A white lion on a red sail</small>':''),[['Map',map],...(west?travelChoices():[]),['History',cargoHistory],...(cargo.n===10?[['Open the music',openMusic]]:[])],'Resume')
+}
+function cargoHistory(){
+ modal('Venice, 1725','<p>In December 1725 an Amsterdam publisher announced Vivaldi’s Opus 8. Its first four concertos are known as <em>The Four Seasons</em>.</p><p>Rialto was a centre of Venetian trade. The shipment mystery, people, prices and warehouse are invented. The canal and market are compressed for play.</p>',[],'Back',cargoNotes)
+}
+function portSave(){
+ if(west&&!afloat)caseFile.pos=[x,z,yaw]
+ keep()
+}
+function shipNext(msg){
+ cargo.n++;cargo.part=0;cargo.alert=0;cargo.water=0;carrierTime=time;toDock=-1;tracking=false;routeKey=''
+ portSave();dismiss();directions(true);[392,587,784].forEach((f,i)=>chime(f,.44,.09,i*.13))
+ hint(msg||portLabel(),4)
+}
+function atPier(i){
+ let rows=[]
+ if(activePort()&&cargo.n===4&&i===2)rows.push(['Race through rings',()=>embark(i,1,true)])
+ let preferred=activePort()&&cargo.n===1?1:streetTarget()[0]>26?0:streetTarget()[1]>43?1:2
+ for(let d of [0,1,2].sort((a,b)=>+(b===preferred)-+(a===preferred)))if(d!==i)rows.push([docks[d][2],()=>embark(i,d,false)])
+ modal('Gondola','<small>'+docks[i][2]+'　·　Free passage</small><p>Choose your landing. The gondolier starts rowing. Steer with the movement keys or joystick. Press E at the landing to step off.</p>',rows,'Stay ashore')
+}
+function embark(from,dest,race){
+ if(!west||afloat||findDock()!==from)return
+ caseFile.pos=[x,z,yaw];keep();tracking=false;toDock=-1
+ afloat={from,dest,race,auto:!race,speed:0};if(race){cargo.part=0;carrierTime=time}
+ ;[x,z]=landing(from);let [u,v]=waterTarget()
+ yaw=heading=Math.atan2(u-x,z-v);pitch=-.23;moving=speed=0;y=0;route=null;dismiss();boatView();directions(true)
+ hint(race?'W to row · A/D to steer · Aim for gold':'Enjoy the ride · Steer to take over',4)
+}
+function boatGuide(){
+ let rows=docks.map((p,i)=>['Guide · '+p[2],()=>{afloat.auto=true;afloat.race=false;afloat.dest=i;dismiss()}])
+ modal('On the Grand Canal','<p>W or ↑ rows forward. A and D turn. S reverses. On touch, push the stick forward and steer left or right.</p><small>Follow the gold marker. Press E or tap Step off beside a landing.</small>',rows,'Keep rowing')
+}
+function nearWaterDock(){
+ let id=-1
+ docks.forEach((p,i)=>{let [a,b]=landing(i);if(hypot(a-x,b-z)<4.2)id=i})
+ return id
+}
+function shipAction(){
+ if(afloat){
+ let i=nearWaterDock()
+ if(i>=0&&(!afloat.auto||i===afloat.dest)&&!(afloat.race&&i===afloat.from&&cargo.part===0))return ['Step off · '+docks[i][2],()=>moorAt(i)]
+ return [afloat.auto?'Steer yourself':'Gondola guide',afloat.auto?()=>{afloat.auto=false;hint('W · row　A/D · turn　S · back up')}:boatGuide]
+ }
+ if(activePort()&&trade[cargo.n]&&![1,4,7,8].includes(cargo.n)){
+ let [a,b]=streetTarget()
+ if(hypot(x-a,z-b)<(cargo.n===6?2.8:3.65))return [trade[cargo.n][2],tradeTalk]
+ }
+ let d=findDock()
+ if(d>=0)return ['Board gondola',()=>atPier(d)]
+ if(hypot(x+35,z-50)<3.4)return ['Fish soup · 6 soldi',()=>{if(ledger.cash<6)return hint('Six soldi needed');ledger.cash-=6;watch.hp=min(5,watch.hp+3);portSave();chime(658,.28,.11);hint('Hot fish soup · '+watch.hp+' hearts')}]
+ if(hypot(x+14,z-33)<3.1)return ['Visit the tavern',tavern]
+ return null
+}
+function moorAt(i){
+ if(!afloat||nearWaterDock()!==i)return
+ afloat=null;[x,z]=docks[i];yaw=heading=i? -pi/2:pi/2;pitch=-.15;speed=moving=y=0;grace=time+6;routeKey=''
+ dismiss();look();directions(true);portSave();hint('Ashore · '+docks[i][2],2)
+}
+function boatView(){
+ camYaw=yaw;hideHero=false
+ let back=8.8
+ for(let d=.4;d<8.8;d+=.26){
+ let a=x-d*sin(yaw),b=z+d*cos(yaw)
+ if(a< -3.9||a>31.9||b<18.5||b>97){back=d-.3;break}
+ }
+ if(back<3.5)camera(x,1.58,z,yaw,-.16)
+ else camera(x-back*sin(yaw),2.18+.16*back+.05*sin(time*2),z+back*cos(yaw),yaw,-.35)
+}
+function rowBoat(dt){
+ let f=+(keys.has('w')||keys.has('arrowup'))-+(keys.has('s')||keys.has('arrowdown'))-stick[1]
+ let turn=+(keys.has('d')||keys.has('arrowright'))-+(keys.has('a')||keys.has('arrowleft'))+stick[0]
+ if(abs(f)+abs(turn)>.09)afloat.auto=false
+ let [a,b]=waterTarget(),dist=hypot(a-x,b-z)
+ if(afloat.auto){
+ let dir=Math.atan2(a-x,z-b)
+ if(dist>.2)yaw=dir
+ afloat.speed=min(7.8,dist*2)
+ }else{
+ yaw+=dt*turn*2.12
+ afloat.speed+=min(dt*4.3,1)*(f*8-afloat.speed)
+ }
+ heading=yaw
+ x=clamp(x+dt*afloat.speed*sin(yaw),-.2,28.2)
+ z=clamp(z-dt*afloat.speed*cos(yaw),23,90)
+ if(time>strokeAt&&abs(afloat.speed)>.6){splash();strokeAt=time+.66}
+ if(afloat.race&&cargo.n===4&&hypot(x-a,z-b)<3.35){
+ collectFlag()
+ if(cargo.n===5){afloat.race=false;afloat.auto=true;afloat.dest=1;clearInput()}
+ }
+ boatView();directions(true)
+}
+function collectFlag(){
+ chime(480+120*cargo.part,.5,.09)
+ if(++cargo.part===3){
+ let fast=carrierTime>0&&time-carrierTime<=22
+ if(fast){ledger.cash+=5;cargo.bonus=5}
+ shipNext((fast?'Speed bonus · +5 soldi! ':'')+'Find the singer by the fish stalls')
+ }else portSave()
+}
+function tavern(){
+ modal('The Copper Cup','<small>OLMO　·　SAILOR</small><p>“The barge left Amsterdam with twelve concertos. Four went missing here. Hear the hawkers? One of them knows the tune.”</p>',ledger.cash>=2?[['Buy a tip · 2 soldi',()=>{ledger.cash-=2;portSave();modal('A whispered tip','<p>“Look for a white lion on red. At the warehouse, run straight down the middle just after each guard crosses it.”</p>',[])}]]:[])
+}
+function crest(i){
+ const lion='<path d="M16 11L24 15 32 12 40 15 48 11 46 24 53 35 42 51 32 57 22 51 11 35 18 24Z" fill="#f8df9d"/><path d="M21 18L27 22 37 22 43 18 41 36 32 48 23 36Z" fill="#fff"/><path d="M23 28L29 30 27 33ZM41 28L35 30 37 33ZM28 36H36L32 40Z" fill="#4c2a1e"/>'
+ return '<svg width="64" height="70" viewBox="0 0 64 70" aria-hidden="true"><path fill="'+(i===2?'#225386':'#b33120')+'" stroke="#eeb653" d="M3 2H61V54L32 68 3 54Z"/>'+(i?lion:'<path d="M17 15H24V21H29V15H35V21H40V15H47V27L42 32 46 52H36V41H28V52H18L22 32 17 27Z" fill="#fff"/>')+'</svg>'
+}
+function tradeTalk(){
+ switch(cargo.n){
+ case 0:return modal('A knock at dawn','<small>LUCA　·　IMPORTER</small><p>“My Amsterdam shipment has vanished. Find four books of music and I’ll pay you 100 zecchini. The thief wears a red coat.”</p><p>“Take the bridge or use my gondola. The boatman is waiting just outside.”</p>',[['By gondola',()=>{shipNext();routeMode(0)}],['Walk over Rialto',()=>shipNext('Take the bridge · Find the red coat')]],'Later')
+ case 2:{
+ const buySeal=price=>{ledger.cash-=price;cargo.choice=price;shipNext();modal('The broken seal','<p>“A white lion on a red sail. Find that boat beside Rialto Bridge.”</p><small>'+(price?'3 soldi paid · You kept the token':'Brass token traded · No money spent')+'</small>',[],'Head to the quay')}
+ return modal('Pepper and saffron','<p>“That token belongs to our guild. Trade it for this shipping seal, or pay three soldi to keep it.”</p>',[['Trade token',()=>buySeal(0)],...(ledger.cash>=3?[['Pay 3 soldi',()=>buySeal(3)]]:[])])
+ }
+ case 3:return modal('The wrong boat','<p>Three sails at the quay. Which one matches the seal?</p><div class="sails">'+[0,1,2].map(crest).join('')+'</div>', ['Red tower','Red lion','Blue lion'].map((s,i)=>[s,()=>{if(i!==1){chime(155,.3,.09);return hintBoat()}
+ shipNext();modal('Beat the bell','<p>“Take this manifest to the fish market. Pass three flags within 22 seconds for a bonus. Choose your route.”</p>',[['Row the course',()=>{routeMode(2);hint('Board at Rialto Bridge · Choose Race through rings')}],['Run the quay',()=>{carrierTime=time;routeMode(-1)}]],'No rush')}]))
+ case 5:return musicMarket()
+ case 6:shipNext();yaw=heading=0;pitch=-.13;return hint('Water pouring in! Run straight out!',4)
+ case 9:return finaleCargo()
+ }
+}
+function hintBoat(){modal('Check the seal','<p>Look for a white lion on a red sail.</p>',[['Try again',tradeTalk]])}
+function musicMarket(){
+ let tunes=[[0,1,2,1],[2,0,2,1],[0,2,1,2]],names=['Pear seller','Fish seller','Spice seller'],picked=-1
+ const play=i=>{soloUntil=time+2;tunes[i].forEach((v,j)=>chime([392,494,587][v],.48,.13,.39*j,'triangle'))}
+ function choose(msg='Listen to the call, then try a merchant.'){
+ let id=cargo.singer??(cargo.singer=floor(Math.random()*3))
+ let notes=i=>tunes[i].map(v=>['▂','▅','█'][v]).join('　')
+ modal('The singing merchant','<small>'+msg+'</small><p>Secret call　'+notes(id)+'</p>'+(picked>=0?'<p>'+names[picked]+'　'+notes(picked)+'</p>':''),[['Hear the call',()=>play(id)],...names.map((n,i)=>[n,()=>{picked=i;play(i);choose('Do the sounds and shapes match?')},picked===i]),...(picked<0?[]:[['Choose this singer',()=>{if(picked!==id){picked=-1;return choose('Try another voice. Watch the high and low notes.')}shipNext();modal('A key in a basket','<p>“The music is locked in the back of the warehouse. Dodge the two guards. Watch for red coats!”</p>',[],'Take the key')} ]])])
+ }
+ choose();play(cargo.singer)
+}
+function openMusic(){
+ modal('The Four Seasons','<small>ANTONIO VIVALDI　·　OPUS 8, NOS. 1–4</small><p>Four concertos. Twelve movements. You carried them across Venice.</p>',editions.map((n,i)=>[n,()=>{if(!muted){vol=vol||.23;tune(i);music.currentTime=0}else hint('Sound is off');dismiss();hint(n+' · '+songs[i][0])}]),'Close')
+}
+function finaleCargo(){
+ cargo.coins=100;shipNext();applause();celebrate=time+9;concertUntil=time+40;soloUntil=-1
+ if(!muted&&vol){tune(0);music.currentTime=0}
+ modal('The Amsterdam Shipment','<small>CHAPTER III　◆　100 ZECCHINI</small><p>Luca cuts the string. A violin begins to play.</p><p><em>La primavera · L’estate<br>L’autunno · L’inverno</em></p><p>“You carried Vivaldi’s music right past his door! That letter in your pocket? Take it to the Pietà.”</p><small>The letter remains sealed. You have yet to meet the Red Priest.</small>',[['Open the music',openMusic]],'Explore Venice')
+}
+function watchman(i){return [-27+7*sin(time*1.24+i*pi*.62),78+i*6]}
+function portTick(dt){
+ if(!activePort())return
+ let [a,b]=streetTarget(),d=hypot(a-x,b-z)
+ if(cargo.n===1){
+ runnerTime+=dt*.47
+ if(d<2.5){shipNext('Caught! You found a brass token.');return}
+ }
+ if(cargo.n===4&&toDock<0&&d<2.6){if(!cargo.part&&!carrierTime)carrierTime=time;collectFlag();return}
+ if(cargo.n===6&&time>cargo.alert){
+ for(let i=0;i<2;i++){
+ let [u,v]=watchman(i)
+ if(hypot(u-x,v-z)<1.65){cargo.alert=time+2.1;chime(124,.48,.1);hint('Spotted! Back to the doorway.',2.3);z=72.5;x=-27;y=0;speed=0;routeKey='';look();return}
+ }
+ }
+ if(cargo.n===7){
+ cargo.water+=dt
+ if(cargo.water>=16){cargo.water=0;watch.hp=max(1,watch.hp-1);hint('Soaked! Try again · Head for the doorway',3);chime(130,.63,.15)}
+ if(z<70){shipNext('Out! Rescue the four scattered concertos.');return}
+ }
+ if(cargo.n===8&&d<2.6){
+ let i=cargo.part++;chime([523,587,659,784][i],.56,.12)
+ if(cargo.part===4)shipNext('Four concertos! Take them to the clock.')
+ else {routeKey='';portSave();hint(editions[i]+' · '+cargo.part+' of 4',2.5)}
+ }
+}
+function marketQuarter(block,house,frame,panels){
+ let wood='#663424',brass='#ebb05c',blue='#145568'
+ // Campo and the merchants' clock
+ house(-41,98,-4,108,1);house(-49,44,-40,98,3)
+ block(-29,47,15,9,11,'#ba693f')
+ wall(-36.5,42.43,-21.5,42.43,0,11,stone,4,3)
+ box(-29,11,47,15.6,.46,9.8,bone);box(-29,11.44,47,15.8,.32,10,rose)
+ for(let a of [-36,-33,-25,-22])col(a,39,4,.28)
+ box(-29,4,40.65,15.2,.21,4.8,wood)
+ box(-29,4.2,40.65,15.6,.38,4.8,rose)
+ wall(-30.6,42.4,-27.4,42.4,.02,3.67,panels)
+ let dial=material(512,c=>{
+ c.fillStyle='#a25538';c.fillRect(0,0,512,512);c.translate(256,256)
+ for(let [r,color]of [[252,bone],[235,blue],[171,brass],[164,'#f4d79a']]){c.fillStyle=color;c.beginPath();c.arc(0,0,r,0,TAU);c.fill()}
+ c.font='bold 21px Georgia';c.textAlign='center';c.fillStyle='#ffe5a1'
+ for(let i=1;i<=24;i++){c.rotate(pi/12);c.fillText(['','I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII','XIII','XIV','XV','XVI','XVII','XVIII','XIX','XX','XXI','XXII','XXIII','XXIV'][i],0,-195,48)}
+ c.rotate(.86);c.fillStyle='#273345';c.fillRect(-8,-159,16,208);c.beginPath();c.arc(0,0,24,0,TAU);c.fill()
+ },78)
+ wall(-26,42.35,-32,42.35,4.85,10.85,dial)
+ for(let a of [-35,-23]){box(a,11.75,47,1.5,1.7,1.5,bone);cone(a,13.45,47,1.26,.02,2,teal,6)}
+ // Canal-facing brickwork, loading doors and shutters.
+ for(let a of [-39.35,-14.65]){
+ wall(a,71.53,a,95.27,.02,9,stone,6,3)
+ for(let b of [74,80,86,92]){
+ box(a,2.35,b,.35,4.25,3.08,wood)
+ box(a,2.62,b,.4,3.69,2.66,blue)
+ box(a,4.4,b,.43,.13,2.66,brass)
+ for(let v of [-.64,0,.64])box(a,2.62,b+v,.45,3.72,.09,brass)
+ box(a,2.25,b,.66,.17,3.45,bone)
+ }
+ }
+ for(let a of [-36.55,-21.45])wall(a,42.53,a,51.46,0,11,stone,3,4)
+ wall(-36.48,51.55,-21.52,51.55,0,11,stone,4,4)
+ for(let a of [-34,-29,-24]){
+ box(a,3,51.66,2.45,5,.18,bone);box(a,3.24,51.79,2.01,4.5,.18,blue)
+ for(let j of [-1,0,1])box(a+j*.5,3.22,51.91,.09,4.5,.1,brass)
+ box(a,5.5,51.94,2.08,.12,.11,bone)
+ }
+ for(let k of [-1,1]){
+ box(-29+k*4,11.75,47,.22,1,.22,wood)
+ box(-27+k*12,9.12,83.5,.74,.24,24.85,bone)
+ }
+ for(let a of [-37,-33,-21,-17]){box(a,3.41,71,2.85,3.94,.18,wood);wall(a+1.32,70.86,a-1.32,70.86,3.55,7.24,panels)}
+ box(-27,8.55,71.02,25,.42,.64,bone)
+ for(let [a,b]of [[-8,50],[-12,69],[-9,88],[-37,57],[-36,59],[-35,57]]){
+ block(a,b,1.7,1.65,1.51,wood)
+ for(let s of [-1,1]){box(a+s*.64,.02,b,.12,1.52,1.72,'#bb8342');box(a,.03,b+s*.69,1.74,1.52,.12,'#bb8342')}
+ }
+ for(let [a,b]of [[-6,41],[-6,70],[-6,79],[-6,87],[-6,94]]){
+ cone(a,-.12,b,.25,.18,2.98,wood)
+ for(let v of [.2,.43,2.52])cone(a,v,b,.24,.24,.12,bone)
+ }
+ // Roofed fish market and tavern
+ for(let [a,b,label,tone]of [[-33,52,'PESCHERIA',teal],[-17,65,'ERBERIA',rose],[-32,29,'SPEZIE',rose],[-14,30,'OSTERIA',teal]]){
+ block(a,b,6,1.65,1,wood)
+ for(let u of [-2.85,2.85])box(a+u,.98,b,.14,2.58,.14,wood)
+ for(let j=0;j<10;j++){let u=a-3.5+j*.7;face([[u,3.2,b-2],[u+.71,3.2,b-2],[u+.71,3.7,b],[u,3.7,b]],j%2?tone:bone);face([[u,3.7,b],[u+.71,3.7,b],[u+.71,3.1,b+2],[u,3.1,b+2]],j%2?tone:bone)}
+ wall(a+2,b-2,a-2,b-2,2.38,3.18,artLabel(label));wall(a-2,b+2,a+2,b+2,2.34,3.12,artLabel(label))
+ for(let i=0;i<9;i++){
+ let u=a-2.45+i*.6
+ if(label==='PESCHERIA'){
+ oval(u,1.01,b,.19,.27,i%2?'#70908c':'#92a2af',6,2.39)
+ face([[u,1.13,b+.3],[u-.18,1.12,b+.68],[u+.18,1.12,b+.68]],'#436773')
+ }else{cone(u,1,b,.27,.3,.27,brass);cone(u,1.27,b,.28,.02,.24,['#b33722','#dc8535','#63732f'][i%3])}
+ }
+ }
+ // Warehouse, central aisle, storage stacks
+ for(let a of [-39,-15])block(a,83.5,.64,24,9,wood)
+ block(-27,95,24,.55,9,wood)
+ for(let a of [-34.5,-19.5]){block(a,71.5,9,.56,9,wood);wall(a+4.5,71.19,a-4.5,71.19,0,9,stone,3,3)}
+ box(-27,5,71.5,6,4,.56,wood);wall(-24.3,71.17,-29.7,71.17,5.3,6.74,artLabel('MAGAZZINO'))
+ box(-27,9,83.5,25,.51,25,rose)
+ wall(-38.8,94.67,-15.2,94.67,.05,9,panels,6,2)
+ for(let b of [74,80,86,92]){
+ box(-27,7.72,b,24,.5,.35,wood)
+ for(let a of [-36,-18]){box(a,.01,b,.46,8,.42,wood);lamps.push([a,3,b]);box(a,2.6,b,.73,.82,.72,brass)}
+ for(let a of [-37.5,-16.5])for(let k=0;k<2;k++){box(a,k*1.63,b,1.85,1.61,2.42,wood);wall(a+.92,b-1.22,a-.92,b-1.22,k*1.63,k*1.63+1.62,panels)}
+ }
+ box(-27,.1,92.5,3,1.4,1.65,wood);for(let u of [-1,0,1])box(-27+u,.11,92.5,.21,1.44,1.69,warm)
+ for(let [i,[a,b]]of docks.entries()){
+ let s=i?1:-1
+ box(a+s*1.42,-.49,b,3.55,.5,4.2,wood)
+ for(let k of [-1,1]){
+ let u=a+s*2.94,v=b+k*2.06
+ cone(u,-1,v,.17,.17,3.1,teal)
+ for(let j=0;j<4;j++)cone(u,.15+j*.47,v,.184,.184,.16,bone)
+ cone(u,2.1,v,.27,0,.64,warm);lamps.push([u,2.3,v])
+ }
+ }
+ for(let [a,b] of [[-37,37],[-11,60],[-34,70],[-12,77],[-9,93]])lantern(a,b)
+}
+function canalActors(){
+ for(let [i,dock]of docks.entries()){
+ let [a,b]=landing(i)
+ if(!afloat&&hypot(x-a,z-b)<66)boat(a,b,0,false)
+ }
+ if(afloat){
+ boat(x,z,yaw,true)
+ passenger(x,-.29,z,heading,'#a32e24',time*.5)
+ for(let s of [-1,1])for(let j=0;j<6;j++){
+ let p=(d)=>[x-sin(yaw)*d+s*cos(yaw)*(.62+d*.14),-.74,z+cos(yaw)*d+s*sin(yaw)*(.62+d*.14)]
+ if(abs(afloat.speed)>1)bar(p(1+j*.85),p(1.6+j*.85),.038,'#b1e4d6',3)
+ }
+ }
+ if(hypot(x-14,z-55)<85){
+ let b=84+6*sin(time*.23)
+ box(21,-.77,b,3.2,.78,8,shade);box(21,.02,b,3.35,.14,8.1,warm)
+ for(let k of [-2,0,2])box(21,.17,b+k,2,1.23,1.8,woodCrate)
+ passenger(21,.18,b-3.5,0,teal)
+ }
+ for(let [a,b,i]of [[-30,40,7],[-31,31,1],[-35,50,5],[-14,32,0],[-16,63,3],[-18,63,4],[-20,63,5],[-8,25,7]])human(a,b,Math.atan2(x-a,b-z),i,0)
+ if(!activePort())return
+ if(cargo.n===0)human(49,75,Math.atan2(x-49,75-z),7,0)
+ if(cargo.n===1){
+ let [a,b]=streetTarget();passenger(a,0,b,pi+runnerTime,red,time*9);cone(a,1.66,b,.31,.03,.44,red)
+ }
+ if(cargo.n===4){
+ for(let j=cargo.part;j<3;j++){
+ let [a,b]=footRun[j];cone(a,0,b,.047,.047,2.9,shade)
+ face([[a,2.92,b],[a+1.25,2.43,b],[a,1.98,b]],warm)
+ if(afloat&&afloat.race){
+ ;[a,b]=waterRun[j];let P=k=>[a+3.12*cos(k*pi/8),1.23+3.1*sin(k*pi/8),b]
+ for(let k=0;k<10;k++)bar(P(k-1),P(k),.14,j===cargo.part?warm:bone)
+ }
+ }
+ }
+ if(cargo.n===6)for(let i=0;i<2;i++){let [a,b]=watchman(i);passenger(a,0,b,cos(time*1.24+i*pi*.62)>0?pi/2:-pi/2,red,time*6);ring(a,.055,b,1.65,16,'#8a392b')}
+ if(cargo.n===8)for(let i=cargo.part;i<4;i++){
+ let [a,b]=folios[i];box(a,.97+.13*sin(time*3+i),b,.8,.99,.13,bone,time);box(a,1.45+.13*sin(time*3+i),b,.82,.17,.16,rose,time)
+ }
+}
+const woodCrate='#906033'
+function dockSigns(){
+ if(!west||postcard)return
+ fx.save();fx.font='bold 15px Georgia';fx.textAlign='center';fx.shadowBlur=4;fx.shadowColor='#042434'
+ for(let [i,[a,b,name]] of docks.entries()){
+ let p=point(a,3.6,b,.002);if(!p||p[2]<8)continue
+ fx.fillStyle='#bafffa';fx.fillText('⚓ '+(afloat?name:'Gondola'),p[0],p[1])
+ }
+ fx.restore()
+}
+
+if(typeof window!=='undefined')window.addEventListener('pagehide',()=>{if(west&&!afloat)caseFile.pos=[x,z,yaw];keep()})
+Promise.all([images(),decorate()]).then(()=>{square();surrounds();marketBuild();bundle();ready=true;if(preview){document.querySelector('.strap').textContent=portPreview?'Chapter III · Separate preview':'Chapter II · Separate preview';$('direct').hidden=true}$('direct').disabled=false;$('begin').disabled=false;$('loading').textContent=portPreview?'The Amsterdam Shipment':preview?'The Stolen Red':runData.last?'Continue playing':'Start playing'}).catch(err=>{console.error(err);$('loading').textContent='Reload';$('begin').disabled=false;$('begin').onclick=()=>location.reload()})
 
 
 </script>
