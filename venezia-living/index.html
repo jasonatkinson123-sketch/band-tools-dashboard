@@ -863,12 +863,12 @@ function optionsHere(){
  if(intro>=0)return ['Skip arrival',skip];
  if(overlook)return showing?null:['Return to square',descend]
  if(diners&&seated)return [diners.meal?(time<diners.at?'Preparing…':'Taste '+diners.meal.it):'Stand up',()=>{if(!diners.meal)return leaveSeat();if(time>=diners.at){let g=diners.meal;diners.meal=null;useGood(g)}}]
- if(seated)return ['Stand up',()=>{seated=false}]
+ if(seated)return ['Stand up',leaveSeat]
  let primary=questAction();if(primary)return primary
  if(hypot(x+13,z-32)<10)return ['Climb the tower',tower]
  for(let i=0;i<artists.length;i++){let [a,b,n]=artists[i];if(hypot(a-x,b-z)<3.6)return ['Listen · '+n,()=>{heard.add(i);save();phrase(i);hint(n,2)}]}
  let act=nearby()
- for(let [a,b]of seats)if(hypot(x-a,z-b)<3)return ['Sit down',()=>{x=a;z=b;seated=true;route=null;yaw=b>55?1.45:0;pitch=-.03}];
+ for(let [a,b]of seats)if(hypot(x-a,z-b)<3)return ['Sit down',()=>{sitAt(a,b,b>55?1.45:0);pitch=-.03}];
  return act||null
 }
 function interact(){let opt=optionsHere();if(opt){route=null;opt[1]()}}
@@ -1363,10 +1363,41 @@ function buy(g){
 }
 function takeSeat(i,g){
  let s=shops[i],u=s.a+(x<s.a?-1:1)*2.86
- dismiss();route=null;seated=true;x=u;z=49.27;yaw=(u>s.a?1:-1)*.21;pitch=-.17;diners={u,i,meal:g,at:time+2.4}
+ dismiss();sitAt(u,49.27,(u>s.a?1:-1)*.21);pitch=-.17;diners={u,i,meal:g,at:time+2.4}
  hint(g?'Your order is coming. Drag to look around.':'Watch the square or order with E.',2.4)
 }
-function leaveSeat(){let d=diners;diners=null;seated=false;x=d.u+(d.u>shops[d.i].a?-1:1)*1.05;z=47.1;pitch=-.12;dismiss()}
+let seatEntry=null
+function sitAt(a,b,facing){
+ seatEntry=[x,z];clearInput();speed=moving=0;route=null;seated=true
+ x=a;z=b;yaw=facing
+}
+function leaveSeat(){
+ let entry=seatEntry||[x,z],spots=[entry]
+ if(diners){
+  let a=shops[diners.i].a
+  spots.push([a,47.2],[a-.85,47.1],[a+.85,47.1])
+ }else{
+  for(let side of [-1,1])spots.push([x,z+side*1.35],[x+side*2.2,z],[x+side,z-1.35],[x+side,z+1.35])
+ }
+ // Prefer a nearby exit on the approach side, with a clear first stride.
+ let best=null,cost=Infinity
+ for(let [a,b] of spots){
+  if(!freePath(a,b)||people.some(p=>hypot(a-p.a,b-p.b)<.75))continue
+  for(let j of [0,1,-1,2,-2,3,-3,4]){
+   let r=yaw+j*pi/4,rank=hypot(a-entry[0],b-entry[1])+abs(j)*.52
+   if(rank>=cost)continue
+   let clear=true
+   for(let d=.14;d<1.6;d+=.14){
+    let u=a+sin(r)*d,v=b-cos(r)*d
+    if(!freePath(u,v)||people.some(p=>hypot(p.a-u,p.b-v)<.7)){clear=false;break}
+   }
+   if(clear){best=[a,b,r];cost=rank}
+  }
+ }
+ let [a,b,r]=best||[...entry,Math.atan2(entry[0]-x,z-entry[1])]
+ diners=null;seatEntry=null;seated=false;route=null;speed=moving=0
+ x=a;z=b;y=groundY(x,z);yaw=heading=r;pitch=-.12;routeKey='';dismiss()
+}
 function satchel(){
  let entries=Object.keys(ledger.bag).filter(item)
  modal('Your bag','<small>◆ '+purse()+'</small><p>'+(entries.length?'Tap an item to use it.':'Empty for now. Look for shops under the arches.')+'</p>',entries.map(n=>[n+' × '+ledger.bag[n],()=>useGood(item(n))]))
