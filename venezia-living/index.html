@@ -72,6 +72,12 @@ nav{display:flex;align-items:center;gap:10px}#tools{display:flex;padding:3px 8px
 @media(max-width:530px){.strap{font-size:11px;letter-spacing:.13em}}
 #hud.out #guide{bottom:26px}
 @media(max-width:950px){#hud.out #guide{display:none}}
+#vital{position:absolute;top:24px;left:50%;transform:translateX(-50%);font:600 17px/1.25 system-ui,sans-serif;white-space:pre;color:#ff9686;letter-spacing:.035em;padding:10px 16px;--base:#112d39ed}
+#vital.safe{color:#91fff4;--base:#084543}#vital.warn,#vital.chase,#vital.hit{color:#ffe2ab;--base:#892e27}
+#vital.night{--base:#242741}
+@media(max-width:960px),(pointer:coarse){#vital{left:auto;right:12px;top:73px;transform:none;font-size:14px;padding:8px 10px}#hud.out #quest{top:118px;left:10px}#hud.out #notice{top:34%}#hud:not(.out) #vital{top:80px}}
+@media(max-width:480px){#hud.out #district b{font-size:14px}#hud.out #quest{font-size:14px;top:112px}#hud.out #area{font-size:10px;letter-spacing:.07em}}
+@media(max-height:500px){#hud.out #quest{top:68px;max-width:50vw}#vital{top:68px}#notice{font-size:13px}}
 </style></head><body>
 <canvas id="world"></canvas><canvas id="fx"></canvas><div id="paper" class="fill"></div><div id="flash" class="fill"></div>
 <div id="cover" class="fill"><main><h1 aria-label="Venezia">
@@ -93,7 +99,7 @@ nav{display:flex;align-items:center;gap:10px}#tools{display:flex;padding:3px 8px
 <button id="music" aria-label="Mute music" title="Music"><svg class="icon" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" fill="none"><path d="M9 18V6l11-3v13M9 9l11-3"/><ellipse cx="5.7" cy="18" rx="3.3" ry="2.5"/><ellipse cx="16.7" cy="16" rx="3.3" ry="2.5"/></svg></button>
 <button id="options" aria-label="Menu" title="Menu"><svg class="icon" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M2 5h20M2 12h20M2 19h20"/></svg></button></div>
 <button id="compass" aria-label="Face north" title="Face north"><svg id="dial" viewBox="-40 -40 80 80"></svg></button></nav>
-<button id="action" class="primary ticket" hidden></button><button class="ticket" hidden id="church">Enter Basilica</button><button class="ticket" id="quest">Pigeon Panic</button><button class="ticket" id="shops">Shops</button><button id="book" class="ticket">Journal</button><div id="guide"></div><button class="ticket" id="song"></button><div id="notice" role="status"></div><div id="stick"><i></i></div><div id="ind" hidden></div></div><button id="return" hidden>Show controls</button>
+<button id="vital" class="ticket" hidden title="Hearts &amp; shelter · N"></button><button id="action" class="primary ticket" hidden></button><button class="ticket" hidden id="church">Enter Basilica</button><button class="ticket" id="quest">Pigeon Panic</button><button class="ticket" id="shops">Shops</button><button id="book" class="ticket">Journal</button><div id="guide"></div><button class="ticket" id="song"></button><div id="notice" role="status"></div><div id="stick"><i></i></div><div id="ind" hidden></div></div><button id="return" hidden>Show controls</button>
 <div id="shade" class="fill" hidden><div id="card" class="ticket" role="dialog" aria-modal="true"></div></div>
 <script src="../venezia-studio/poster.js"></script><script>if(window.posterSource)document.getElementById("cover").style.backgroundImage="url("+window.posterSource+")"</script>
 <script src="../venezia-san-marco/art.js"></script><script src="../venezia-studio/sky.js"></script><script src="../venezia-studio/walls.js"></script><script>
@@ -444,8 +450,10 @@ function effect(){
  fx.clearRect(0,0,w,h);fx.save();
  if(scene>0&&scene<4){fx.fillStyle=scene===3?'#0b2b49a1':scene===2?'#07153caa':'#b4d7fc22';fx.fillRect(0,0,w,h)}
  let light=point(camX+121,camY+87,camZ-315,.00005);
- if(light&&scene!==3){let [a,b]=light;glow(a,b,h*.37,scene===1?'#e2fbff':'#ffb940');fx.fillStyle=scene===1?'#fffef2':'#ffeda8';fx.beginPath();fx.arc(a,b,h*.064,0,TAU);fx.fill()}
+ if(light&&scene!==3&&scene!==2){let [a,b]=light;glow(a,b,h*.37,scene===1?'#e2fbff':'#ffb940');fx.fillStyle=scene===1?'#fffef2':'#ffeda8';fx.beginPath();fx.arc(a,b,h*.064,0,TAU);fx.fill()}
  if(scene===2){
+ let moon=point(camX-112,camY+86,camZ-164,.00001)
+ if(moon){let [u,v]=moon;glow(u,v,h*.22,'#c3e5ff');fx.fillStyle='#fff4cf';fx.beginPath();fx.arc(u,v,h*.039,0,TAU);fx.fill()}
  fx.fillStyle='#fff7d5';for(let j=0;j<115;j++){
  let a=j*2.4,p=point(camX+cos(a)*68,camY+13+(j*73)%51,camZ+sin(a)*68,.001);
  if(p){fx.globalAlpha=.37+.27*sin(j+time);fx.fillRect(p[0],p[1],2,2)}
@@ -465,7 +473,7 @@ function effect(){
  fx.stroke()
  }
  if(scene===1){fx.fillStyle='#f9ffffd9';for(let i=0;i<200;i++){let u=((i*331.1+sin(time+i)*26-time*11-camYaw*185)%w+w)%w,v=(i*111.42+(23+i%49)*time)%h;fx.beginPath();fx.arc(u,v,.7+i%3,0,TAU);fx.fill()}}
- atmosphere(w,h);goldTrail(w,h);let g=fx.createRadialGradient(w*.48,h*.39,min(h,w)*.23,w*.48,h*.43,h*.6+w*.315);g.addColorStop(0,'#44201200');g.addColorStop(1,'#05263872');fx.fillStyle=g;fx.fillRect(0,0,w,h);fx.restore()
+ atmosphere(w,h);twilight(w,h);goldTrail(w,h);let g=fx.createRadialGradient(w*.48,h*.39,min(h,w)*.23,w*.48,h*.43,h*.6+w*.315);g.addColorStop(0,'#44201200');g.addColorStop(1,'#05263872');fx.fillStyle=g;fx.fillRect(0,0,w,h);fx.restore()
 }
 let reflectWorld=[],cacheKey='',cacheZ,cacheColor;
 function render(){if(inside)return insideFrame();
@@ -515,7 +523,7 @@ function update(dt){
  let [a,b]=stroll[route],r=Math.atan2(a-x,z-b);yaw+=Math.atan2(sin(r-yaw),cos(r-yaw))*min(1,dt*4.8);dx=sin(r);dz=-cos(r);
  if(hypot(a-x,b-z)<.48){route++;if(route===stroll.length){route=null;hint('Welcome to San Marco')}}
  }
- let power=hypot(dx,dz),desired=min(1,power)*(route!==null?2.9:keys.has('shift')?6.55:3.89);
+ let power=hypot(dx,dz),desired=min(1,power)*(route!==null?2.9:(keys.has('shift')||hypot(...stick)>.84&&afterDark())?6.55:3.89)*(watch.boost>0?1.55:1);
  if(power>.04){let a=Math.atan2(dx,-dz);heading+=Math.atan2(sin(a-heading),cos(a-heading))*min(1,dt*15)}
  speed+=min(1,dt*13)*(desired-speed);let da=power>.03?dx/power:sin(heading),db=power>.03?dz/power:-cos(heading);
  let n=max(1,Math.ceil(speed*dt/.12)),p=speed*dt/n,oldX=x,oldZ=z;
@@ -524,7 +532,7 @@ function update(dt){
  let travel=hypot(x-oldX,z-oldZ);
  moving+=min(1,dt*13)*(min(1,travel/dt*.39)-moving);walkPhase+=travel*3.27;
  if(walkPhase>steps){steps=walkPhase+pi*.93;let arch=inside||z<north(x)+6||z>47&&abs(x)>17;chime(arch?190:122,.093,.052);if(arch)chime(184,.15,.022,.093)}
- if(!inside&&time>bellAt){bellAt=time+29;let gain=2/(hypot(x+13,z-32)+12);chime(330,2.72,gain);chime(665,1.85,gain/3);chime(247,2.21,gain,.92)}
+ if(!inside&&!afterDark()&&!warning()&&time>bellAt){bellAt=time+29;let gain=2/(hypot(x+13,z-32)+12);chime(330,2.72,gain);chime(665,1.85,gain/3);chime(247,2.21,gain,.92)}
 }
 function look(){
  camYaw=yaw;let back=cameraMode===2?8.1:5.55;
@@ -560,6 +568,7 @@ addEventListener('keydown',e=>{
  if(paused&&$('beat')&&/^[1234]$/.test(k)&&!e.repeat){$('card').querySelectorAll('.list button')[+k-1]?.click();return}
  if(mode==='walk'&&!paused&&intro>=0){skip();return}if(k==='escape'){if(paused)dismiss();else if(postcard)toggleHud();else if(mode==='walk')inside?churchInfo():menu();return}
  if(mode!=='walk'||paused)return;
+ if(k==='n'&&!e.repeat){nightHelp();return}
  if(k.startsWith('arrow')||k===' ')e.preventDefault();keys.add(k);
  if(!e.repeat&&inside){
  if(k==='e'||k===' ')interact()
@@ -808,7 +817,7 @@ function alive(){
  list=dynamic=[];
  if(!hideHero&&intro<0&&!overlook&&!seated)cloth(x,y,z,heading,1,walkPhase,moving);
  for(let i=0;i<artists.length;i++){let [a,b]=artists[i];human(a,b,Math.atan2(x-a,b-z),[4,6,3,7][i],0,i)}
- showTown();props();
+ showTown();props();nightActors();
  for(let i=0;i<prizes.length;i++){
  let [a,b]=prizes[i];if(collected.has(i)||hypot(a-camX,b-camZ)>95)continue;
  let v=1+.15*sin(time*2+i);
@@ -853,7 +862,7 @@ function save(){try{localStorage.setItem('living-voices-1',JSON.stringify({h:[..
 restore();
 function jumpTo(i){endBasilica();diners=null;meet=null;let p=views[i];overlook=seated=false;x=p[1];z=p[2];yaw=heading=p[3];pitch=i===2||i===3?.24:-.084;speed=moving=0;y=0;route=null;dismiss();$('flash').style.opacity=.42;requestAnimationFrame(()=>$('flash').style.opacity=0)}
 function lightMenu(){
- modal('Light & weather','<small>Choose the light for your walk.</small>',skies.map((n,i)=>[n,()=>{scene=i;dismiss();hint(n)},i===scene]))
+ modal('Weather','<p>The sun sets automatically. Weather choices apply during daylight.</p>',[null,1,3,6].map(i=>[i===null?'Clear':skies[i],()=>{daylight=i;weather();dismiss()},daylight===i]))
 }
 function skip(){startWalk()}
 function optionsHere(){
@@ -872,7 +881,7 @@ function optionsHere(){
  return act||null
 }
 function interact(){let opt=optionsHere();if(opt){route=null;opt[1]()}}
-function step(dt){if(inside)return insideStep(dt);townTick(dt);
+function step(dt){tickCycle(dt);if(paused)return;if(inside)return insideStep(dt);townTick(dt);
  if(overlook&&finale>0&&time>finale&&!endShown){
  curtain()
  }
@@ -898,12 +907,12 @@ function step(dt){if(inside)return insideStep(dt);townTick(dt);
  }
  ambient()
 }
-function hud(){$('hud').classList.toggle('out',!inside);
+function hud(){nightHud();$('hud').classList.toggle('out',!inside);
  $('church').hidden=true
  if(inside)return insideHud()
  $('quest').hidden=intro>=0||seated||overlook
  let label=(gig()?(runData.n+1)+'/10　':'✓　')+instruction()
- if(racing!==null)label+=' · '+max(0,24-floor(time-racing))+'s'
+ if(tracking)label='Shelter · '+nearestHaven()[2];else if(racing!==null)label+=' · '+max(0,24-floor(time-racing))+'s'
  if($('quest').textContent!==label)$('quest').textContent=label
  $('shops').textContent='◆ '+purse()+'　Bag'
  $('shops').hidden=intro>=0||overlook
@@ -911,7 +920,7 @@ function hud(){$('hud').classList.toggle('out',!inside);
  let a=optionsHere(),action=$('action');action.hidden=!a
  if(a)action.textContent=(intro>=0||matchMedia('(pointer:coarse)').matches?'':'E · ')+a[0];
  $('place').textContent=overlook?'Campanile':intro>=0?'San Marco':z>109?'Molo':z>47?'Piazzetta':x< -127?'San Geminiano':x>7?'Basilica':z<north(x)+7?'Procuratie':'Piazza San Marco';
- $('area').textContent=skies[scene];$('dial').style.transform='rotate('+(-camYaw)+'rad)';
+ $('area').textContent=timeLabel();$('dial').style.transform='rotate('+(-camYaw)+'rad)';
  $('guide').style.opacity=intro<0&&time-startAt<7?1:0;
 
  $('hud').classList.toggle('film',intro>=0);
@@ -966,11 +975,12 @@ function ambient(){
  if(!ac)return;
  if(!voiceGain){voiceGain=ac.createGain();voiceGain.connect(ac.destination);coast=noise(590);wind=noise(3250);musicState()}
  let shore=clamp((camZ-76)/55,0,1);
- coast.gain.value=streets*(.026+shore*(.16+.074*sin(time*1.8)));wind.gain.value=(z>46&&x< -22?.16:1)*streets*(scene===3?.095:.006);
+ coast.gain.value=streets*(.026+shore*(.16+.074*sin(time*1.8)));wind.gain.value=(z>46&&x< -22?.16:1)*streets*(scene===3?.095:afterDark()?.043:.006);
  let closest=min(...artists.map(([a,b])=>hypot(camX-a,camZ-b)));
- music.volume=vol*(finale>time||soloUntil>time?.07:clamp(closest/21,.13,1));
+ music.volume=vol*(afterDark()&&!whereSafe()?.18:1)*(finale>time||soloUntil>time?.07:clamp(closest/21,.13,1));
  if(muted||paused||time<soloUntil||time<finale)return;
  let beat=floor(time/.34);if(beat===prevBeat)return;prevBeat=beat;
+ if(afterDark()&&!whereSafe())return;
  if(beat%17===0&&scene!==2&&scene!==3){chime(1580,.13,streets*.019,0,'sine',.7,true);chime(1920,.16,streets*.017,.13,'sine',.6,true)}
  if(beat%23===8&&shore>.2){chime(185,.29,streets*.025*shore,0,'triangle',-.82,true);chime(212,.27,streets*.021*shore,.22,'triangle',-.66,true)}
  for(let [i,[a,b]] of artists.entries()){
@@ -1091,7 +1101,7 @@ function marketBuild(){
 function freePath(a,b){if(inside)return churchFloor(a,b);
  if(!open(a,b)||shops.some(s=>abs(a-s.a)<.7&&hypot(a-s.a,b-s.b-(s.b>45?.93:1.41))<.67))return false
  if(route!==null)return true
- return !people.some(p=>abs(a-p.a)<.63&&hypot(a-p.a,b-p.b)<min(.63,hypot(x-p.a,z-p.b)))&&!artists.some(([u,v])=>hypot(a-u,b-v)<.67)
+ return !people.some(p=>(!afterDark()||p.i<=29)&&abs(a-p.a)<.63&&hypot(a-p.a,b-p.b)<min(.63,hypot(x-p.a,z-p.b)))&&!artists.some(([u,v])=>hypot(a-u,b-v)<.67)
 }
 function locals(dt){
  for(let p of people){
@@ -1111,6 +1121,7 @@ function showTown(){
  cone(u,1.07,48.25-t*2.1,.24,.25,.05,bone)
  }
  for(let p of people){
+ if(afterDark()&&p.i>29)continue
  let close=hypot(p.a-x,p.b-z)<2.7
  human(p.a,p.b,close?Math.atan2(x-p.a,p.b-z):p.r,p.i%9,p.t)
  }
@@ -1152,11 +1163,13 @@ function instruction(){
  return g[1]+(g[3].length>1&&![2,7].includes(n)?'  '+k+'/'+g[3].length:'')
 }
 function startWalk(){
+ weather();if(afterDark()){sendMasks();grace=time+5}
  intro=-1;startAt=time;jumpTo(0);x=-2;z=17;yaw=heading=-1.53;pitch=-.16
  if(runData.last&&open(...runData.last)){[x,z,yaw]=runData.last;heading=yaw}
- look();hint(!runData.n?'Clear the stage! Follow the gold trail.':instruction(),2.8)
+ look();hint(afterDark()?'Night · Tap your hearts to find shelter':!runData.n?'Clear the stage! Follow the gold trail.':instruction(),2.8)
 }
 function questButton(){
+ if(tracking){tracking=false;routeKey='';directions(true);return}
  if(!gig())return journal()
  modal(gig()[0],'<small>Quest '+(runData.n+1)+' of 10　·　+'+gig()[4]+' soldi</small><p>'+gig()[2]+'</p><small>'+instruction()+'　·　Follow the gold trail</small>',[['Walking map',map]],'Keep walking')
 }
@@ -1168,28 +1181,31 @@ function replay(){
  modal('Another round?','<p>Restart the ten quests here. Keep your money and purchases.</p>',[['Start again',()=>{Object.assign(runData,{n:0,k:0,earned:0,bonus:0,last:null});escapePhase=0;racing=null;routeKey='';keep();dismiss();hint('Follow the gold trail')}]],'Keep exploring')
 }
 function menu(){
- modal('San Marco','<small>'+purse()+'　·　'+runData.n+' / 10</small>',[['Quest log',journal],['Satchel',satchel],['How to play',help],['Sound',tracks],['Camera',lenses],['Light & weather',lightMenu],['Performance',performanceMenu],['History',historyCard]])
+ modal('San Marco','<small>'+purse()+'　·　'+runData.n+' / 10</small>',[['Night rules',nightHelp],['Quest log',journal],['Satchel',satchel],['How to play',help],['Sound',tracks],['Camera',lenses],['Weather',lightMenu],['Performance',performanceMenu],['History',historyCard]])
 }
 function help(){
- modal('Make the show happen','<p>Walk through the gold trail. If you see an arrow, turn that way. Walk up to someone and press E or tap the prompt.</p><small>WASD or arrows to walk · Shift to run · Drag to look<br>Touch the left stick to walk and swipe to turn.<br>Q for a clue · M for the map · B for your bag</small>',[],'Got it')
+ modal('Make the show happen','<p>Walk through the gold trail. If you see an arrow, turn that way. Walk up to someone and press E or tap the prompt.</p><small>WASD or arrows to walk · Shift to run · Drag to look<br>Touch the left stick to walk and swipe to turn.<br>Q for a clue · M for the map · B for your bag · N for hearts</small>',[],'Got it')
 }
 function map(){
- const t=goal(),pts=path.filter((_,i)=>i%2===0).map(p=>p.join(',')).join(' ')
- modal('Piazza San Marco','<svg viewBox="-166 -47 221 188" style="width:100%;max-height:48vh" role="img" aria-label="Red is you, gold is the goal"><rect x="-166" y="-47" width="221" height="188" fill="#124653"/><path fill="#eed4a3" d="M-157 -14L22 -39V31H27V121H52V133H-65V121H-24V50H-157Z"/><path fill="#925137" d="M-20 25h16v15h-16z M-10 -37h12v8h-12z M22 -35h25v62h-25z"/><g fill="#42291e" font-size="6" text-anchor="middle"><text x="-82" y="41">SHOPS</text><text x="-38" y="-15">CLOCK</text><text x="-1" y="49">TOWER</text><text x="-65" y="7">PIAZZA</text></g><text x="3" y="14" font-size="5" fill="#562b23">BASILICA</text>'+(t?'<polyline points="'+pts+'" stroke="#ac550b" stroke-width="1.35" stroke-dasharray="2 1" fill="none"/><circle cx="'+t[0]+'" cy="'+t[1]+'" r="4.6" stroke="#72390a" fill="#ffbc00"/>':'')+'<circle cx="'+x+'" cy="'+z+'" r="3.6" fill="#cc2414" stroke="white"/></svg><small>Red is you. Gold is your goal.</small><p>'+instruction()+'</p>',[],'Walk')
+ const t=tracking?nearestHaven():goal(),pts=path.filter((_,i)=>i%2===0).map(p=>p.join(',')).join(' ')
+ modal('Piazza San Marco','<svg viewBox="-166 -47 221 188" style="width:100%;max-height:48vh" role="img" aria-label="Red is you, gold is the goal"><rect x="-166" y="-47" width="221" height="188" fill="#124653"/><path fill="#eed4a3" d="M-157 -14L22 -39V31H27V121H52V133H-65V121H-24V50H-157Z"/><path fill="#925137" d="M-20 25h16v15h-16z M-10 -37h12v8h-12z M22 -35h25v62h-25z"/><g fill="#42291e" font-size="6" text-anchor="middle"><text x="-82" y="41">SHOPS</text><text x="-38" y="-15">CLOCK</text><text x="-1" y="49">TOWER</text><text x="-65" y="7">PIAZZA</text></g><text x="3" y="14" font-size="5" fill="#562b23">BASILICA</text>'+(t?'<polyline points="'+pts+'" stroke="#ac550b" stroke-width="1.35" stroke-dasharray="2 1" fill="none"/><circle cx="'+t[0]+'" cy="'+t[1]+'" r="4.6" stroke="#72390a" fill="#ffbc00"/>':'')+moonMap()+'<circle cx="'+x+'" cy="'+z+'" r="3.6" fill="#cc2414" stroke="white"/></svg><small>Red is you. Blue marks shelter.'+(afterDark()?' Moons mark treasure.':'')+'</small><p>'+(tracking?nearestHaven()[2]:instruction())+'</p>',[],'Walk')
 }
 // A one-metre grid only tracks static architecture. Route around stalls, piers and the tower.
 const stride=256,gridSize=stride*180,cell=(a,b)=>round(a)+161+(round(b)+42)*stride,coords=i=>[i%stride-161,floor(i/stride)-42]
 let tilesOpen,flow=new Int32Array(gridSize),fifo=new Int32Array(gridSize)
-function directions(force=false){
- let t=goal()
- if(!t){path=[];return}
- let id=cell(...t)
- if(!force&&time<routeTime&&routeKey===id)return
- routeTime=time+.32
+function ensureTiles(){
  if(!tilesOpen){
  tilesOpen=new Uint8Array(gridSize)
  for(let j=0;j<gridSize;j++){let [a,b]=coords(j);if(open(a,b))tilesOpen[j]=1}
  }
+}
+function directions(force=false){
+ let t=tracking?nearestHaven():goal()
+ if(!t){path=[];return}
+ let id=cell(...t)
+ if(!force&&time<routeTime&&routeKey===id)return
+ routeTime=time+.32
+ ensureTiles()
  if(routeKey!==id){
  routeKey=id;flow.fill(-1)
  let front=0,tail=0;fifo[tail++]=id;flow[id]=id
@@ -1209,23 +1225,23 @@ function directions(force=false){
  path.push(t)
 }
 function goldTrail(w,h){
- if(!gig()||postcard||intro>=0||overlook||seated||inside)return
- let t=goal(),d=hypot(x-t[0],z-t[1]),aim=path[min(path.length-1,5)]||t
+ if((!gig()&&!tracking)||postcard||intro>=0||overlook||seated||inside)return
+ let t=tracking?nearestHaven():goal(),d=hypot(x-t[0],z-t[1]),aim=path[min(path.length-1,5)]||t
  fx.save()
  for(let j=min(path.length-1,34);j>=2;j-=2){
  let [a,b]=path[j],p=point(a,.19,b,.001)
  if(!p)continue
- let r=clamp(p[2]*.095,2,9);fx.fillStyle='#ffcf5c';fx.strokeStyle='#633716';fx.lineWidth=1.2
+ let r=clamp(p[2]*.095,2,9);fx.fillStyle=tracking?'#53f6ff':'#ffcf5c';fx.strokeStyle='#633716';fx.lineWidth=1.2
  fx.beginPath();fx.ellipse(p[0],p[1],r*1.3,r*.59,0,0,TAU);fx.stroke();fx.fill()
  }
  let p=point(t[0],2.65,t[1],.0001),dir=Math.atan2(aim[0]-x,z-aim[1])-yaw,rel=Math.atan2(sin(dir),cos(dir))
  let on=p&&p[0]>26&&p[0]<w-26&&p[1]>80&&p[1]<h-95
  let mark=on?[p[0],p[1]-7+4*sin(time*3)]:[w*.5+clamp(rel,-1,1)*(w*.5-36),h*.46]
  if(!on||d<40){
- fx.translate(...mark);fx.fillStyle='#522112';fx.strokeStyle='#ffcf69';fx.lineWidth=2;fx.beginPath();fx.arc(0,0,17,0,TAU);fx.fill();fx.stroke()
+ fx.translate(...mark);fx.fillStyle='#522112';fx.strokeStyle=tracking?'#53f6ff':'#ffcf69';fx.lineWidth=2;fx.beginPath();fx.arc(0,0,17,0,TAU);fx.fill();fx.stroke()
  fx.fillStyle='#ffe299';fx.font='bold 20px Georgia';fx.textAlign='center';fx.textBaseline='middle'
  if(!on)fx.rotate(clamp(rel,-pi/2,pi/2))
- fx.fillText(on?'◆':'↑',0,0)
+ fx.fillText(on?(tracking?'✦':'◆'):'↑',0,0)
  }
  fx.restore()
 }
@@ -1353,7 +1369,7 @@ function icon(i){
 }
 function shop(i,msg=''){
  let g=specialty(i)
- modal(shops[i].name,icon(i)+'<p>'+g.it+' · '+g.en+'</p><small>◆ '+purse()+'</small>',[['Buy · '+g.c+(g.c===1?' soldo':' soldi'),()=>buy(g)],['Talk to '+folk[i][0],()=>talk(i)]],'Leave')
+ modal(shops[i].name,icon(i)+'<p>'+g.it+' · '+g.en+'</p><small>'+foodEffect(g)+'</small><small>◆ '+purse()+'</small>',[['Buy · '+g.c+(g.c===1?' soldo':' soldi'),()=>buy(g)],['Talk to '+folk[i][0],()=>talk(i)]],'Leave')
 }
 function buy(g){
  if(ledger.cash<g.c){modal('A few soldi short','<p>'+purse()+'</p>',[],'Back',()=>shop(g.i));return}
@@ -1407,7 +1423,7 @@ function useGood(g){
  let text=g.en
  if(edible(g)){
  addGood(g.it,-1);text=['A deep roasted scent rises from the cup.','The chocolate is thick and warm.','A crisp snap. A scatter of crumbs.','The broth tastes of salt and herbs.','A sharp, sweet bite of onion.','Tender peas and a last spoonful of rice.','A spoonful of flaky fish.','The crust crackles in your hands.','A little sweet. A little smoky.'][goods.indexOf(g)]||['Sugar clings to your fingers.','The citrus scent stays on your hands.','A ribbon of butter melts across the bowl.','A taste of the lagoon.'][g.i-8]
- chime(420,.22,.03)
+ text+='　'+eat(g);chime(420,.22,.03)
  if(seated){dismiss();hint(text);return}
  }else if(g.i===5){ledger.mask=ledger.mask===g.it?'':g.it;keep();text=ledger.mask?'Mask on. Select it again to remove it.':'You remove the mask.'}
  else if(g.i===3||g.i===6){let part=g.i===3?(g.c===6?1:0):g.c===12?3:g.c===9?2:1;phrase(part);text=g.it==='Corda'?'A spare string. Give it to Lucia if you meet her.':'Follow the '+artists[part][2].toLowerCase()+' line.'}
@@ -1785,6 +1801,231 @@ $('shops').onclick=()=>inside?toSquare():satchel()
 $('book').onclick=()=>inside?churchInfo():journal()
 $('song').onclick=()=>inside?(choirBus?stopChoirs():sing()):tracks()
 $('music').onclick=()=>{if(inside){muteChurch();return}muted=!muted;music.muted=muted;if(muted)music.pause();else tune(track);musicState()}
+// A 12-minute active-play clock. Pausing the game also pauses danger.
+const watch=ledger.evening||(ledger.evening={clock:300,hp:5,found:0,nights:0,boost:0})
+const refuges=[[17,0,'Basilica'],[shops[0].a,46.75,'Coffeehouse'],[shops[1].a,46.75,'Osteria'],[-14,23.5,'Bell tower']]
+const glints=[[-134,4],[-84,22],[-49,-15],[-3,13],[8,76]]
+const patrols=[[-120,20],[-91,6],[-51,27],[-28,-9],[4,14],[-8,56],[8,100]]
+const masks=[]
+let grace=0,repair=0,scare=0,nextStepSound=0,tracking=false,saveClock=0,chased=0,lastCover='',darkPathAt=0
+let nightFlow=new Int32Array(gridSize),nightQueue=new Int32Array(gridSize)
+const afterDark=()=>watch.clock>=480
+const warning=()=>watch.clock>=450&&!afterDark()
+const towardsDawn=()=>watch.clock<60
+const lightTime=()=>afterDark()?2:towardsDawn()?4:watch.clock<315?5:0
+let daylight=null
+function whereSafe(){
+ if(inside)return 'Basilica'
+ if(overlook)return 'Bell tower'
+ if(diners)return refuges[diners.i+1][2]
+ if(x>14&&abs(z)<6.2)return 'Basilica'
+ for(let i of [1,2])if(abs(x-refuges[i][0])<4.2&&z>44.5)return refuges[i][2]
+ if(hypot(x+13,z-32)<10)return 'Bell tower'
+ return ''
+}
+function nearestHaven(){
+ return refuges.reduce((a,b)=>hypot(a[0]-x,a[1]-z)<hypot(b[0]-x,b[1]-z)?a:b)
+}
+function maskSpace(a,b){
+ return !(a>13&&abs(b)<7)&&!(b>43&&refuges.slice(1,3).some(p=>abs(a-p[0])<5))&&hypot(a+13,b-32)>11
+}
+function weather(){
+ scene=afterDark()||warning()||watch.clock<60?lightTime():daylight??lightTime()
+}
+function sendMasks(){
+ masks.length=0;darkPathAt=0
+ for(let [a,b] of patrols){
+ if(!open(a,b)||!maskSpace(a,b))continue
+ masks.push({a,b,home:a,lane:b,r:0,f:0,hunt:false,rest:0})
+ }
+}
+function clockText(s){
+ let t=Math.ceil(s)
+ return floor(t/60)+'∶'+String(t%60).padStart(2,'0')
+}
+function timeLabel(){
+ if(afterDark())return '☾ Dawn '+clockText(720-watch.clock)
+ if(warning())return 'Night in '+Math.ceil(480-watch.clock)+'s'
+ return (towardsDawn()?'Dawn':watch.clock<190?'Morning':watch.clock<315?'Day':'Sunset')+' · ☾ '+clockText(480-watch.clock)
+}
+function nightHud(){
+ let box=$('vital');box.hidden=intro>=0
+ if(intro>=0)return
+ let place=whereSafe(),mode=place?'safe':scare>time?'hit':chased?'chase':afterDark()?'night':warning()?'warn':'day'
+ let text=place?'Safe · '+place:chased?'Run!':warning()?'Find shelter':afterDark()?'☾ '+clockText(720-watch.clock):''
+ if(watch.boost>0&&!place)text+=' ⚡'+Math.ceil(watch.boost)+'s'
+ let label='♥'.repeat(watch.hp)+'♡'.repeat(5-watch.hp)+(text?'  '+text:'')
+ if(label!==box.textContent){box.textContent=label;box.className='ticket '+mode}
+}
+function nightHelp(){
+ let b=[]
+ if(!inside&&!overlook&&!seated)b.push([tracking?'Follow quest':'Find shelter',()=>{tracking=!tracking;routeKey='';dismiss();directions(true)}])
+ if(!inside&&!overlook)b.push(['Walking map',map])
+ if(!afterDark()&&!warning()&&!inside&&!overlook&&!seated)b.push(['Wait until dusk',()=>{watch.clock=449.8;dismiss();keep()}])
+ modal(afterDark()?'The Mascherati':'Before dark','<small>'+timeLabel()+'　·　'+watch.hp+' / 5 hearts</small><p>Run from the white masks. Follow the blue lights to the Basilica, bell tower, café or osteria. Rest there to heal for free.</p><p>Bread restores one heart, soup three. Chocolate makes you faster for 20 seconds.</p><small>Each moon coin pays 5 soldi. Lose all five hearts and wake at dawn with your quests intact, minus up to 3 soldi.</small>',b,'Keep playing')
+}
+$('vital').onclick=nightHelp
+function resetDay(lost=false){
+ masks.length=0;watch.clock=0;watch.found=0;watch.nights++;daylight=null
+ tracking=false;routeKey='';chased=0;scare=grace=0;weather()
+ if(lost){
+ let cost=min(3,ledger.cash);ledger.cash-=cost;watch.hp=5;watch.boost=0
+ if(seated)leaveSeat()
+ clearInput();moving=speed=0
+ modal('Daybreak','<p>The masks have vanished. You kept your quest progress.</p><small>Five hearts restored'+(cost?'　·　Lost '+cost+' soldi':'')+'</small>',[],'Back to the piazza')
+ }else if(!showing)hint('Dawn · The masks have vanished',4)
+ keep()
+}
+function markNight(){
+ sendMasks();weather();grace=time+5
+ if(!inside&&!showing){hint('Masks are out! Blue lights mark shelter.',4);chime(147,2,.16);chime(110,2,.11,.56)}
+ keep()
+}
+function tickCycle(dt){
+ if(intro>=0)return
+ let before=watch.clock;watch.clock+=dt
+ watch.boost=max(0,watch.boost-dt)
+ if(watch.clock>=720){resetDay();return}
+ weather()
+ if(before<450&&warning()){
+ daylight=null;weather()
+ if(!inside&&!showing){hint('30 seconds to nightfall · Blue lights mean safety',5);for(let i=0;i<3;i++)chime(220,2.7,.15,i*1.1)}
+ }
+ if(before<480&&afterDark())markNight()
+ if(time>=saveClock){saveClock=time+5;keep()}
+ let refuge=whereSafe()
+ if(refuge){
+ if(refuge!==lastCover){repair=0;tracking=false;routeKey='';if(!showing&&!inside&&(afterDark()||watch.hp<5))hint('Safe · Rest here to heal',2.5)}
+ if(watch.hp<5&&(repair+=dt)>=6){watch.hp++;repair=0;keep();chime(724,.56,.04)}
+ }else{
+ if(lastCover){grace=time+4;repair=0}
+ }
+ lastCover=refuge
+ if(!afterDark()||inside||overlook){chased=0;return}
+ if(!refuge)for(let i=0;i<glints.length;i++){
+ if(watch.found&(1<<i))continue
+ let [a,b]=glints[i];if(hypot(x-a,z-b)<2.1){watch.found|=1<<i;ledger.cash+=5;keep();hint('Moon coin!　+5 soldi',2.4);chime(990,.5,.09);chime(1485,.72,.07,.12)}
+ }
+ stalk(dt,!!refuge)
+}
+// Share one short-range path field across the pursuers.
+function nightRoutes(){
+ ensureTiles()
+ nightFlow.fill(-1)
+ let id=cell(x,z),n=0,j=0
+ nightQueue[n++]=id;nightFlow[id]=id
+ while(j<n&&j<3200){
+ let a=nightQueue[j++]
+ for(let k of [-1,1,256,-256,257,255,-257,-255]){
+ let v=a+k
+ if(nightFlow[v]!==-1||!tilesOpen[v])continue
+ if(abs(k)===257||abs(k)===255){let row=k>0?256:-256;if(!tilesOpen[a+row]||!tilesOpen[v-row])continue}
+ nightFlow[v]=a;nightQueue[n++]=v
+ }
+ }
+}
+function stalk(dt,safe){
+ if(!safe&&time>=darkPathAt){nightRoutes();darkPathAt=time+.45}
+ let closest=99,enemy
+ for(let [i,m]of masks.entries()){
+ let d=hypot(m.a-x,m.b-z)
+ m.hunt=!safe&&time>=m.rest&&time>=grace&&d<(m.hunt?27:17)
+ let a=m.home+5*sin(i+time*.21),b=m.lane+4*cos(i+time*.26)
+ if(m.hunt){
+ a=x;b=z
+ let id=cell(m.a,m.b),next=nightFlow[id]
+ if(d>1.65&&next>0&&next!==id)[a,b]=coords(next)
+ if(d<closest){closest=d;enemy=m}
+ }
+ let step=min(hypot(a-m.a,b-m.b),dt*(m.hunt?3.06:1.08))
+ m.r=Math.atan2(a-m.a,m.b-b)
+ let u=m.a+step*sin(m.r),v=m.b-step*cos(m.r)
+ if(open(u,m.b)&&maskSpace(u,m.b))m.a=u
+ if(open(m.a,v)&&maskSpace(m.a,v))m.b=v
+ m.f+=step*4
+ }
+ if(enemy&&time>=nextStepSound){
+ nextStepSound=time+.34+closest*.012
+ chime(96,.16,.13*(1-closest/32),0,'triangle',clamp(((enemy.a-x)*cos(yaw)+(enemy.b-z)*sin(yaw))/max(1,closest),-1,1))
+ }
+ if(enemy&&!chased)hint('Run! Follow blue lights or tap your hearts.',2.3)
+ chased=enemy?1:0
+ if(closest<1.26&&!safe&&time>=grace&&open((enemy.a+x)/2,(enemy.b+z)/2)){
+ watch.hp--;chased=0;scare=time+.68;grace=time+5;enemy.rest=time+9
+ chime(165,.46,.13,0,'triangle');chime(110,.65,.11,.15,'triangle')
+ if(watch.hp<=0){resetDay(true);return}
+ if(seated)leaveSeat()
+ hint('−1 heart · 5 seconds to get away!',2.8);keep()
+ }
+}
+function nightActors(){
+ if(intro>=0||overlook||!afterDark())return
+ for(let m of masks){
+ let a=m.a,b=m.b,r=m.r
+ if(hypot(a-camX,b-camZ)>53)continue
+ let P=(s,h,t)=>[a+s*cos(r)-t*sin(r),h,b+t*cos(r)+s*sin(r)]
+ cone(a,.06,b,.51,.242,1.38,'#161325',9)
+ cone(a,1.25,b,.43,.17,.36,'#301933',8)
+ oval(a,1.35,b,.295,.65,'#151120',8)
+ oval(...P(0,1.46,-.18),.196,.4,'#ffedce',8)
+ for(let s of [-1,1]){
+ oval(...P(s*.078,1.664,-.35),.047,.069,'#231126',6)
+ bar(P(.26*s,1.39,0),P(.39*s,.89,-.12+.13*s*sin(m.f)),.108,'#211729',5)
+ }
+ cone(a,1.855,b,.49,.49,.064,'#140e22',9);cone(a,1.913,b,.3,.21,.21,'#180f20')
+ cone(a,1.914,b,.311,.298,.046,m.hunt?'#ff5229':'#bd892e')
+ }
+ for(let [i,[a,b]] of glints.entries())if(!(watch.found&(1<<i))&&hypot(a-x,b-z)<55){
+ let h=1.21+.18*sin(time*2+i),p=cos(time*2)*.085,q=sin(time*2)*.085
+ bar([a-p,h,b-q],[a+p,h,b+q],.5,'#ffcc46',12)
+ }
+}
+function twilight(w,h){
+ if(intro>=0||overlook||inside)return
+ if(warning()){
+ fx.fillStyle='rgba(32,16,63,'+((watch.clock-450)/30*.49)+')';fx.fillRect(0,0,w,h)
+ }
+ if(afterDark()){
+ let g=fx.createLinearGradient(0,h*.29,0,h*.87)
+ g.addColorStop(0,'#959fca00');g.addColorStop(.38,'#a1b3ce36');g.addColorStop(1,'#7e8fa800')
+ fx.fillStyle=g;fx.fillRect(0,0,w,h)
+ if(scare>time){fx.fillStyle='rgba(166,22,20,'+((scare-time)*.43)+')';fx.fillRect(0,0,w,h)}
+ for(let [i,[a,b]]of glints.entries())if(!(watch.found&(1<<i))){
+ let p=point(a,1.21+.18*sin(time*2+i),b,.05)
+ if(p){glow(p[0],p[1],min(88,p[2]*1.7),'#ffcc32');if(!postcard&&p[2]>12){fx.fillStyle='#fff6bc';fx.font='bold 19px Georgia';fx.textAlign='center';fx.fillText('☾',p[0],p[1]-12)}}
+ }
+ for(let m of masks){
+ let p=point(m.a,1.73,m.b,.12)
+ if(!p||p[2]<10)continue
+ glow(p[0],p[1],min(72,p[2]*.67),'#fff4ca')
+ if(m.hunt&&!postcard){fx.font='bold 23px Georgia';fx.fillStyle='#ffb18c';fx.textAlign='center';fx.fillText('!',p[0],p[1]-p[2]*.58)}
+ }
+ }
+ if(!(afterDark()||warning()||tracking)||postcard)return
+ for(let [a,b,name]of refuges){
+ let p=point(a,3.2,b,.015)
+ if(!p)continue
+ let [u,v,k]=p;glow(u,v,min(96,k*2.1),'#3de6ff')
+ fx.save();fx.fillStyle='#bfffff';fx.textAlign='center';fx.shadowColor='#052735';fx.shadowBlur=5
+ fx.font='bold 22px Georgia';fx.fillText('✦',u,v)
+ if(k>20){fx.font='bold 15px Georgia';fx.fillText(name,u,v-23)}fx.restore()
+ }
+}
+function moonMap(){
+ let marks=refuges.map(([a,b])=>'<circle cx="'+a+'" cy="'+b+'" r="3.6" fill="#45efff" stroke="#07404b"/>').join('')
+ if(afterDark())glints.forEach(([a,b],i)=>{if(!(watch.found&(1<<i)))marks+='<text x="'+a+'" y="'+b+'" fill="#411d41" font-size="11" text-anchor="middle">☾</text>'})
+ return marks
+}
+function foodEffect(g){
+ return g.it==='Cioccolata'?'Speed boost · 20 seconds':edible(g)?'Restores '+(g.i===1?'3 hearts':'1 heart'):''
+}
+function eat(g){
+ if(g.it==='Cioccolata'){watch.boost=20;keep();return 'Speed boost · 20 seconds'}
+ let h=watch.hp;watch.hp=min(5,h+(g.i===1?3:1));keep()
+ return h===watch.hp?'Full health':'+'+(watch.hp-h)+' ♥'
+}
+
+if(typeof window!=='undefined')window.addEventListener('pagehide',keep)
 Promise.all([images(),decorate()]).then(()=>{square();surrounds();marketBuild();bundle();ready=true;$('direct').disabled=false;$('begin').disabled=false;$('loading').textContent=runData.last?'Continue playing':'Start playing'}).catch(err=>{console.error(err);$('loading').textContent='Reload';$('begin').disabled=false;$('begin').onclick=()=>location.reload()})
 
 
