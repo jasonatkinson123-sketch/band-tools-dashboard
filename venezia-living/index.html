@@ -78,6 +78,8 @@ nav{display:flex;align-items:center;gap:10px}#tools{display:flex;padding:3px 8px
 @media(max-width:960px),(pointer:coarse){#vital{left:auto;right:12px;top:73px;transform:none;font-size:14px;padding:8px 10px}#hud.out #quest{top:118px;left:10px}#hud.out #notice{top:34%}#hud:not(.out) #vital{top:80px}}
 @media(max-width:480px){#hud.out #district b{font-size:14px}#hud.out #quest{font-size:14px;top:112px}#hud.out #area{font-size:10px;letter-spacing:.07em}}
 @media(max-height:500px){#hud.out #quest{top:68px;max-width:50vw}#vital{top:68px}#notice{font-size:13px}}
+
+.studyrow,.chips{display:flex;align-items:center;justify-content:center;gap:14px;margin:12px 0}.studyrow canvas{height:min(37vh,33vw * 1.9,310px);width:auto;max-width:43%;border:4px ridge #bf8535;background:#342213}.studyrow>div{flex:1}.chips span{width:47px;height:52px;border-radius:14px 14px 8px 8px;box-shadow:inset 0 5px #d7ab61,inset 0 -6px #0003;display:grid;place-items:center;color:white;font:bold 20px Georgia;text-shadow:1px 1px 3px #231806}
 </style></head><body>
 <canvas id="world"></canvas><canvas id="fx"></canvas><div id="paper" class="fill"></div><div id="flash" class="fill"></div>
 <div id="cover" class="fill"><main><h1 aria-label="Venezia">
@@ -90,7 +92,7 @@ nav{display:flex;align-items:center;gap:10px}#tools{display:flex;padding:3px 8px
 <path d="M440 20L465 16 465 228 440 226Z"/>
 <path d="M474 230L503 9 532 3 558 240 532 237 526 176 499 176 492 231ZM501 157L524 156 513 53Z"/>
 </g></svg></h1>
-<div class="strap">Ten quests · One concert</div><button id="begin" class="ticket primary" disabled><i></i><span id="loading">Opening Venice…</span></button><button disabled id="direct" class="link">Arrive by gondola</button>　<button id="how" class="link">How to walk</button></main><div id="coverFooter">Venezia &nbsp; ◆ &nbsp; 1725</div></div>
+<div class="strap">Two chapters · One city</div><button id="begin" class="ticket primary" disabled><i></i><span id="loading">Opening Venice…</span></button><button disabled id="direct" class="link">Arrive by gondola</button>　<button id="how" class="link">How to walk</button></main><div id="coverFooter">Venezia &nbsp; ◆ &nbsp; 1725</div></div>
 <div id="hud" class="fill out" hidden>
 <button id="district" class="ticket" aria-label="Open walking map"><svg fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 38 42"><path d="M1 39V9l12-5 13 5 11-5v30l-12 5-12-5zM13 4v30M26 9v30"/><path d="m5 28 7-8 7 4 12-10" stroke-dasharray="3 2"/><circle cx="31" cy="14" r="2"/></svg><span><span class="tiny" id="area">Venice · 1725</span><b id="place">Riva del Sole</b></span></button>
 <nav><div class="ticket" id="tools">
@@ -503,6 +505,7 @@ function performanceMenu(){
 }
 function title(){intro=-1;cancelAnimationFrame(cycle);dismiss();mode='title';postcard=false;$('return').hidden=$('hud').hidden=true;$('cover').hidden=false;music.pause();if(ac)ac.suspend();$('cover').style.opacity=1}
 function enter(){
+ if(west)swapCity(false)
  if(!ready||mode==='walk')return;bellAt=6;
  try{if(!ac)ac=new (window.AudioContext||window.webkitAudioContext)();ac.resume()}catch{}
  mode='walk';jumpTo(0);intro=skipFilm?-1:0;tune(track);$('cover').style.opacity=0;$('hud').hidden=false;
@@ -533,7 +536,7 @@ function update(dt){
 }
 function look(){
  camYaw=yaw;let back=cameraMode===2?8.1:5.55;
- for(let i=.15;i<back;i+=.2){let a=x-i*sin(yaw),b=z+i*cos(yaw);if(a< -157||b<north(a)-3.8||b>49&&a< -20||solid.some(([u,v,w,d])=>w>.93&&abs(u-a)<w+.16&&abs(v-b)<d+.16)){back=i-.18;break}}
+ for(let i=.15;i<back;i+=.2){let a=x-i*sin(yaw),b=z+i*cos(yaw);if(!west&&(a< -157||b<north(a)-3.8||b>49&&a< -20)||solid.some(([u,v,w,d])=>w>.93&&abs(u-a)<w+.16&&abs(v-b)<d+.16)){back=i-.18;break}}
  hideHero=cameraMode===1||back<3.15||x< -24&&z>46.4;
  if(hideHero)camera(x,y+1.67,z,yaw,pitch+.1);
  else{
@@ -590,7 +593,7 @@ stickPad.onpointerdown=e=>{stickPad.setPointerCapture(e.pointerId);pad(e)};stick
 addEventListener('blur',clearInput);document.addEventListener('visibilitychange',()=>{clearInput();if(document.hidden){music.pause();if(ac)ac.suspend()}else if(mode==='walk'){if(ac)ac.resume();if(!muted&&!inside)tune(track)}});
 $('dial').innerHTML='<circle r="33" fill="none" stroke="#f5be59" stroke-width=".9"/><circle r="29" stroke="#ffde86" stroke-dasharray="1 2.8" fill="none" stroke-width="3"/>'+Array.from({length:8},(_,i)=>'<g transform="rotate('+45*i+') scale('+(i%2?.65:1)+')"><path d="M0 -26L5 0H0Z" fill="#efac4a"/><path d="M0 -26L-5 0H0Z" fill="'+(i?'#fff0bc':'#ff4828')+'"/></g>').join('')+'<circle r="4" fill="#e64421" stroke="#ffe4a2"/><rect x="-7" y="-40" width="14" height="13" fill="#082e39"/><text text-anchor="middle" y="-28" font-size="14" fill="#ffeab2">N</text>';
 
-const north=a=>-32-a*.14,groundY=()=>0;
+const north=a=>-32-a*.14,groundY=(a,b)=>west?artFloor(a,b):0;
 let frescos=[],paving,arcShade,shaded,clothTile;
 async function decorate(){
  let art=await loadImage(window.facade);
@@ -617,6 +620,7 @@ async function decorate(){
  clothTile=material(128,c=>{for(let i=0;i<8;i++){c.fillStyle=i%2?red:bone;c.fillRect(i*16,0,16,128)}},34)
 }
 function open(a,b){
+ if(west)return artOpen(a,b)
  let zone=(a> -157.3&&a<21.4&&b>north(a)-4.3&&b<50.4)||(a> -24.4&&a<26.6&&b>=41&&b<124)||(a> -64&&a<91&&b>=120.5&&b<132.5);
  return zone&&!solid.some(([u,v,w,d])=>abs(u-a)<w+.29&&abs(v-b)<d+.29)
 }
@@ -811,6 +815,7 @@ function human(a,b,r,id,t,perform=-1){
  }
 }
 function alive(){
+ if(west)return artCast()
  list=dynamic=[];
  if(!hideHero&&intro<0&&!overlook&&!seated)cloth(x,y,z,heading,1,walkPhase,moving);
  for(let i=0;i<artists.length;i++){let [a,b]=artists[i];human(a,b,Math.atan2(x-a,b-z),[4,6,3,7][i],0,i)}
@@ -837,7 +842,7 @@ function alive(){
  }
 }
 function atmosphere(w,h){
- if(scene===2){for(let i=0;i<32;i++){let a=-149+i*5.1;for(let j of [north(a),45.92]){let p=point(a,10,j,.00045);if(p)glow(p[0],p[1],min(62,p[2]*1.3),'#f8992c')}}}
+ if(!west&&scene===2){for(let i=0;i<32;i++){let a=-149+i*5.1;for(let j of [north(a),45.92]){let p=point(a,10,j,.00045);if(p)glow(p[0],p[1],min(62,p[2]*1.3),'#f8992c')}}}
  if(scene===4||scene===5){fx.fillStyle=scene===4?'#ffdab32b':'#ffe9a710';fx.fillRect(0,0,w,h)}
  if(scene===6){let g=fx.createLinearGradient(0,0,0,h);g.addColorStop(0,'#eadabb62');g.addColorStop(.46,'#e0e6e5aa');g.addColorStop(1,'#f3ede507');fx.fillStyle=g;fx.fillRect(0,0,w,h)}
  if(finale>time||celebrate>time){
@@ -851,11 +856,13 @@ let endShown=false;let seated=false,overlook=false,intro=-1,skipFilm=false,final
 const views=[['Piazzetta',0,124,0],['Basilica',-46,5,1.628],['Clock tower',-6,4,.05],['Campanile',1,36,-1.28],['Procuratie',-92,16,-1.57],['San Geminiano',-111,17,-pi/2],['Doges’ Palace',-12,59,1.96],['Lagoon',0,106,pi]];
 const stroll=[[0,98],[-8,84],[0,57],[1,18],[5,8],[-54,-18],[-93,16],[-134,17],[-99,23],[-35,20],[-1,17],[2,61],[2,121]];
 const skies=['Golden hour','Snowfall','Night','Summer rain','Dawn','Afternoon','Fog'];
+const preview=typeof location!=='undefined'&&new URLSearchParams(location.search).get('preview')==='art'
+const voiceKey=preview?'venice-art-voices':'living-voices-1'
 const heard=new Set(),collected=new Set();
 function restore(){
- try{let p=JSON.parse(localStorage.getItem('living-voices-1'));p.h.forEach(i=>heard.add(i));p.c.forEach(i=>collected.add(i))}catch{}
+ try{let p=JSON.parse(localStorage.getItem(voiceKey));p.h.forEach(i=>heard.add(i));p.c.forEach(i=>collected.add(i))}catch{}
 }
-function save(){try{localStorage.setItem('living-voices-1',JSON.stringify({h:[...heard],c:[...collected]}))}catch{}}
+function save(){try{localStorage.setItem(voiceKey,JSON.stringify({h:[...heard],c:[...collected]}))}catch{}}
 restore();
 function jumpTo(i){endBasilica();diners=null;meet=null;let p=views[i];overlook=seated=false;x=p[1];z=p[2];yaw=heading=p[3];pitch=i===2||i===3?.24:-.084;speed=moving=0;y=0;route=null;dismiss();$('flash').style.opacity=.42;requestAnimationFrame(()=>$('flash').style.opacity=0)}
 function lightMenu(){
@@ -863,6 +870,7 @@ function lightMenu(){
 }
 function skip(){startWalk()}
 function optionsHere(){
+ if(west)return artAction()
  if(inside)return z>26.3&&abs(x)<3.4?['Exit to Piazza',toSquare]:['Look up',liftEyes]
  if(intro<0&&!overlook&&!seated&&x>14&&abs(z)<6.2)return ['Enter Basilica',enterBasilica]
 
@@ -870,7 +878,7 @@ function optionsHere(){
  if(overlook)return showing?null:['Return to square',descend]
  if(diners&&seated)return [diners.meal?(time<diners.at?'Preparing…':'Taste '+diners.meal.it):'Stand up',()=>{if(!diners.meal)return leaveSeat();if(time>=diners.at){let g=diners.meal;diners.meal=null;useGood(g)}}]
  if(seated)return ['Stand up',leaveSeat]
- let primary=questAction();if(primary)return primary
+ let primary=artAction()||questAction();if(primary)return primary
  if(hypot(x+13,z-32)<10)return ['Climb the tower',tower]
  for(let i=0;i<artists.length;i++){let [a,b,n]=artists[i];if(hypot(a-x,b-z)<3.6)return ['Listen · '+n,()=>{heard.add(i);save();phrase(i);hint(n,2)}]}
  let act=nearby()
@@ -878,7 +886,7 @@ function optionsHere(){
  return act||null
 }
 function interact(){let opt=optionsHere();if(opt){route=null;opt[1]()}}
-function step(dt){tickCycle(dt);if(paused)return;if(inside)return insideStep(dt);townTick(dt);
+function step(dt){tickCycle(dt);if(paused)return;if(inside)return insideStep(dt);if(west){update(dt);look();artTick(dt);ambient();return}townTick(dt);
  if(overlook&&finale>0&&time>finale&&!endShown){
  curtain()
  }
@@ -908,7 +916,7 @@ function hud(){nightHud();$('hud').classList.toggle('out',!inside);
  $('church').hidden=true
  if(inside)return insideHud()
  $('quest').hidden=intro>=0||seated||overlook
- let label=(gig()?(runData.n+1)+'/10　':'✓　')+instruction()
+ let label=(gig()?(runData.n+1)+'/10　':west&&artJob()?'II · '+(caseFile.step+1)+'/10　':'II　')+instruction()
  if(tracking)label='Shelter · '+nearestHaven()[2];else if(racing!==null)label+=' · '+max(0,24-floor(time-racing))+'s'
  if($('quest').textContent!==label)$('quest').textContent=label
  $('shops').textContent='◆ '+purse()+'　Bag'
@@ -916,7 +924,7 @@ function hud(){nightHud();$('hud').classList.toggle('out',!inside);
  $('song').hidden=true;$('book').hidden=true
  let a=optionsHere(),action=$('action');action.hidden=!a
  if(a)action.textContent=(intro>=0||matchMedia('(pointer:coarse)').matches?'':'E · ')+a[0];
- $('place').textContent=overlook?'Campanile':intro>=0?'San Marco':z>109?'Molo':z>47?'Piazzetta':x< -127?'San Geminiano':x>7?'Basilica':z<north(x)+7?'Procuratie':'Piazza San Marco';
+ $('place').textContent=west?artDistrict():overlook?'Campanile':intro>=0?'San Marco':z>109?'Molo':z>47?'Piazzetta':x< -127?'San Geminiano':x>7?'Basilica':z<north(x)+7?'Procuratie':'Piazza San Marco';
  $('area').textContent=timeLabel();$('dial').style.transform='rotate('+(-camYaw)+'rad)';
  $('guide').style.opacity=intro<0&&time-startAt<7?1:0;
 
@@ -973,11 +981,11 @@ function ambient(){
  if(!voiceGain){voiceGain=ac.createGain();voiceGain.connect(ac.destination);coast=noise(590);wind=noise(3250);musicState()}
  let shore=clamp((camZ-76)/55,0,1);
  coast.gain.value=streets*(.026+shore*(.16+.074*sin(time*1.8)));wind.gain.value=(z>46&&x< -22?.16:1)*streets*(storm()?.15:scene===3?.095:afterDark()?.043:.006);
- let closest=min(...artists.map(([a,b])=>hypot(camX-a,camZ-b)));
+ let closest=west?50:min(...artists.map(([a,b])=>hypot(camX-a,camZ-b)));
  music.volume=storm()&&finale<=time&&soloUntil<=time?min(1,vol*(.8+seaHeight()*.66)):vol*(afterDark()&&!whereSafe()?.18:1)*(finale>time||soloUntil>time?.07:clamp(closest/21,.13,1));
  if(muted||paused||time<soloUntil||time<finale)return;
  let beat=floor(time/.34);if(beat===prevBeat)return;prevBeat=beat;
- if(storm()||afterDark()&&!whereSafe())return;
+ if(west||storm()||afterDark()&&!whereSafe())return;
  if(beat%17===0&&scene!==2&&scene!==3){chime(1580,.13,streets*.019,0,'sine',.7,true);chime(1920,.16,streets*.017,.13,'sine',.6,true)}
  if(beat%23===8&&shore>.2){chime(185,.29,streets*.025*shore,0,'triangle',-.82,true);chime(212,.27,streets*.021*shore,.22,'triangle',-.66,true)}
  for(let [i,[a,b]] of artists.entries()){
@@ -1034,9 +1042,11 @@ const folk=[
 ['Luisa','traveler','I have drawn every arch twice and still lose my way.','The bookseller has a map for people like me.','The first thing I heard when I arrived was a bell.'],
 
 ]
+
+const mainKey=preview?'venice-art-demo':'living1725-1'
 const ledger={cash:30,bag:{},met:{},gifts:{},orders:{},score:0,mask:'',jobs:{},tips:0}
-try{Object.assign(ledger,JSON.parse(localStorage.getItem('living1725-1')||'{}'))}catch{}
-const keep=()=>{try{localStorage.setItem('living1725-1',JSON.stringify(ledger))}catch{}}
+try{Object.assign(ledger,JSON.parse(localStorage.getItem(mainKey)||'{}'))}catch{}
+const keep=()=>{try{localStorage.setItem(mainKey,JSON.stringify(ledger))}catch{}}
 if(!ledger.welcome){ledger.cash=Math.max(30,Number(ledger.cash)||0);ledger.welcome=true;keep()}
 const goods=shops.flatMap((s,i)=>s.goods.map(([it,en,c])=>({it,en,c:+c,i})))
 const item=n=>goods.find(g=>g.it===n),edible=g=>(g.i<=2||g.i>=8)&&g.it!=='Pesce'
@@ -1095,7 +1105,7 @@ function marketBuild(){
  people.push({a,b,i:i+12,r:i%2?pi/2:-pi/2,t:0,wait:0,turn:0})
  }
 }
-function freePath(a,b){if(inside)return churchFloor(a,b);
+function freePath(a,b){if(west)return artOpen(a,b);if(inside)return churchFloor(a,b);
  if(!open(a,b)||shops.some(s=>abs(a-s.a)<.7&&hypot(a-s.a,b-s.b-(s.b>45?.93:1.41))<.67))return false
  if(route!==null)return true
  return !people.some(p=>(!afterDark()||p.i<=29)&&abs(a-p.a)<.63&&hypot(a-p.a,b-p.b)<min(.63,hypot(x-p.a,z-p.b)))&&!artists.some(([u,v])=>hypot(a-u,b-v)<.67)
@@ -1150,16 +1160,18 @@ const gigs=[
 const runData=ledger.piazza||(ledger.piazza={n:0,k:0,earned:0,bonus:0})
 let racing=null,showing=false,escapePhase=0,fly=[],path=[],routeKey='',routeTime=0,seqKey=0,celebrate=0,checkpoint=null
 for(let j=0;j<24;j++){let [a,b]=gigs[0][3][floor(j/8)];birds[j]={a:a+1.9*cos(j*2.4),b:b+1.5*sin(j*2.4),t:-10}}
+if(preview&&runData.n<10){Object.assign(runData,{n:10,k:0,last:[-14,18,0]});ledger.cash=64}
 const gig=()=>gigs[runData.n]
-const goal=()=>runData.n===5?[-114+14*cos(escapePhase),12+7*sin(escapePhase*2)]:gig()?.[3][runData.k]
+const goal=()=>!gig()?artGoal():runData.n===5?[-114+14*cos(escapePhase),12+7*sin(escapePhase*2)]:gig()?.[3][runData.k]
 function instruction(){
  let g=gig(),{n,k}=runData
- if(!g)return 'The show is yours'
+ if(!g)return west?(artJob()?.[2]||'Return to San Marco')+(paperStart!==null&&caseFile.step<5?' · '+max(0,25-floor(time-paperStart))+'s':''):'Walk to the clock tower'
  if(n===2&&k)return 'Deliver to Elena'
  if(n===7&&k)return 'Fix the violin'
  return g[1]+(g[3].length>1&&![2,7].includes(n)?'  '+k+'/'+g[3].length:'')
 }
 function startWalk(){
+ if(!gig()&&caseFile.away)return enterStreet(true,true)
  weather();if(afterDark()){sendMasks();grace=time+5}
  intro=-1;startAt=time;jumpTo(0);x=-2;z=17;yaw=heading=-1.53;pitch=-.16
  if(runData.last&&open(...runData.last)){[x,z,yaw]=runData.last;heading=yaw}
@@ -1167,23 +1179,26 @@ function startWalk(){
 }
 function questButton(){
  if(tracking){tracking=false;routeKey='';directions(true);return}
- if(!gig())return journal()
+ if(!gig())return artNotes()
  modal(gig()[0],'<small>Quest '+(runData.n+1)+' of 10　·　+'+gig()[4]+' soldi</small><p>'+gig()[2]+'</p><small>'+instruction()+'　·　Follow the gold trail</small>',[['Walking map',map]],'Keep walking')
 }
 $('quest').onclick=questButton
 function journal(){
- modal(gig()?'The show must go on':'Star of San Marco','<small>'+runData.n+' / 10 finished　◆　'+runData.earned+' soldi earned</small><div class="roll">'+gigs.map((g,i)=>'<div class="'+(runData.n===i?'current':'')+'">'+(runData.n>i?'✓':i+1)+'　'+g[0]+'</div>').join('')+'</div>',gig()?[['Current quest',questButton]]:[['Play again',replay]])
+ if(west)return artNotes()
+ modal(gig()?'The show must go on':'Star of San Marco','<small>'+runData.n+' / 10 finished　◆　'+runData.earned+' soldi earned</small><div class="roll">'+gigs.map((g,i)=>'<div class="'+(runData.n===i?'current':'')+'">'+(runData.n>i?'✓':i+1)+'　'+g[0]+'</div>').join('')+'</div>',gig()?[['Current quest',questButton]]:[['The Stolen Red',artNotes],['Play again',replay]])
 }
 function replay(){
  modal('Another round?','<p>Restart the ten quests here. Keep your money and purchases.</p>',[['Start again',()=>{Object.assign(runData,{n:0,k:0,earned:0,bonus:0,last:null});escapePhase=0;racing=null;routeKey='';keep();dismiss();hint('Follow the gold trail')}]],'Keep exploring')
 }
 function menu(){
+ if(west)return modal(artDistrict(),'<small>II　·　The Stolen Red　◆　'+purse()+'</small>',[['Case notes',artNotes],['Map',artMap],['Hearts & tides',nightHelp],['Satchel',satchel],['Sound',tracks],['Camera',lenses],['Performance',performanceMenu],['History',artHistory]])
  modal('San Marco','<small>'+purse()+'　·　'+runData.n+' / 10</small>',[['Hearts & tides',nightHelp],['Quest log',journal],['Satchel',satchel],['How to play',help],['Sound',tracks],['Camera',lenses],['Weather',lightMenu],['Performance',performanceMenu],['History',historyCard]])
 }
 function help(){
  modal('Make the show happen','<p>Walk through the gold trail. If you see an arrow, turn that way. Walk up to someone and press E or tap the prompt.</p><small>WASD or arrows to walk · Shift to run · Drag to look<br>Touch the left stick to walk and swipe to turn.<br>Q for a clue · M for the map · B for your bag · N for hearts</small>',[],'Got it')
 }
 function map(){
+ if(west)return artMap()
  const t=tracking?nearestHaven():goal(),pts=path.filter((_,i)=>i%2===0).map(p=>p.join(',')).join(' ')
  modal('Piazza San Marco','<svg viewBox="-166 -47 221 188" style="width:100%;max-height:48vh" role="img" aria-label="Red is you, gold is the goal"><rect x="-166" y="-47" width="221" height="188" fill="#124653"/><path fill="#eed4a3" d="M-157 -14L22 -39V31H27V121H52V133H-65V121H-24V50H-157Z"/><path fill="#925137" d="M-20 25h16v15h-16z M-10 -37h12v8h-12z M22 -35h25v62h-25z"/><g fill="#42291e" font-size="6" text-anchor="middle"><text x="-82" y="41">SHOPS</text><text x="-38" y="-15">CLOCK</text><text x="-1" y="49">TOWER</text><text x="-65" y="7">PIAZZA</text></g><text x="3" y="14" font-size="5" fill="#562b23">BASILICA</text>'+(t?'<polyline points="'+pts+'" stroke="#ac550b" stroke-width="1.35" stroke-dasharray="2 1" fill="none"/><circle cx="'+t[0]+'" cy="'+t[1]+'" r="4.6" stroke="#72390a" fill="#ffbc00"/>':'')+moonMap()+'<circle cx="'+x+'" cy="'+z+'" r="3.6" fill="#cc2414" stroke="white"/></svg><small>Red is you. Blue marks shelter.'+(washed()?' Diamonds mark satchels.':'')+(afterDark()?' Moons mark treasure.':'')+'</small><p>'+(tracking?nearestHaven()[2]:instruction())+'</p>',[],'Walk')
 }
@@ -1222,16 +1237,16 @@ function directions(force=false){
  path.push(t)
 }
 function goldTrail(w,h){
- if((!gig()&&!tracking)||postcard||intro>=0||overlook||seated||inside)return
+ if(postcard||intro>=0||overlook||seated||inside)return
  let t=tracking?nearestHaven():goal(),d=hypot(x-t[0],z-t[1]),aim=path[min(path.length-1,5)]||t
  fx.save()
  for(let j=min(path.length-1,34);j>=2;j-=2){
- let [a,b]=path[j],p=point(a,.19+seaHeight(),b,.001)
+ let [a,b]=path[j],p=point(a,.19+max(groundY(a,b),seaHeight()),b,.001)
  if(!p)continue
  let r=clamp(p[2]*.095,2,9);fx.fillStyle=tracking?'#53f6ff':'#ffcf5c';fx.strokeStyle='#633716';fx.lineWidth=1.2
  fx.beginPath();fx.ellipse(p[0],p[1],r*1.3,r*.59,0,0,TAU);fx.stroke();fx.fill()
  }
- let p=point(t[0],2.65,t[1],.0001),dir=Math.atan2(aim[0]-x,z-aim[1])-yaw,rel=Math.atan2(sin(dir),cos(dir))
+ let p=point(t[0],groundY(...t)+2.65,t[1],.0001),dir=Math.atan2(aim[0]-x,z-aim[1])-yaw,rel=Math.atan2(sin(dir),cos(dir))
  let on=p&&p[0]>26&&p[0]<w-26&&p[1]>80&&p[1]<h-95
  let mark=on?[p[0],p[1]-7+4*sin(time*3)]:[w*.5+clamp(rel,-1,1)*(w*.5-36),h*.46]
  if(!on||d<40){
@@ -1353,7 +1368,7 @@ function applause(){
 function curtain(){
  applause()
  endShown=true;showing=false;progress()
- modal('Star of San Marco','<small>◆　10 / 10　◆</small><p>The bells fall silent. Then every balcony erupts in applause.</p><p>Elena slips you a note. “Someone heard you play. Does the name Vivaldi mean anything to you?”</p><small>You earned '+runData.earned+' soldi.　Purse · '+purse()+'</small>',[['Encore',()=>{showing=true;tower()}]],'Back to the square',descend)
+ modal('Star of San Marco','<small>◆　10 / 10　◆</small><p>The bells fall silent. Then every balcony erupts in applause.</p><p>Elena slips you a note. “Someone asked about you. Ever heard of Vivaldi? Find Bianca beyond the clock tower. She has a room for rent.”</p><small>You earned '+runData.earned+' soldi.　Purse · '+purse()+'</small>',[['Encore',()=>{showing=true;tower()}]],'Chapter II · The Stolen Red',()=>{descend();yaw=heading=0;directions(true);artNotes()})
 }
 
 function historyCard(){
@@ -1413,7 +1428,7 @@ function leaveSeat(){
 }
 function satchel(){
  let entries=Object.keys(ledger.bag).filter(item)
- modal('Your bag','<small>◆ '+purse()+'</small><p>'+(entries.length?'Tap an item to use it.':'Empty for now. Look for shops under the arches.')+'</p>',entries.map(n=>[n+' × '+ledger.bag[n],()=>useGood(item(n))]))
+ modal('Your bag','<small>◆ '+purse()+'</small>'+(caseFile.step?'<small>⚿　Casa della Luna · Room key'+(caseFile.step===10?'<br>Sealed letter for Antonio Vivaldi':'')+'</small>':'')+'<p>'+(entries.length?'Tap an item to use it.':'Empty for now. Look for shops under the arches.')+'</p>',entries.map(n=>[n+' × '+ledger.bag[n],()=>useGood(item(n))]))
 }
 function useGood(g){
  if(!ledger.bag[g.it])return satchel()
@@ -1875,7 +1890,7 @@ function splash(){
  src.connect(filter);filter.connect(g);g.connect(voiceGain);src.start()
 }
 function tideProps(){
- if(flooding()&&intro<0){
+ if(!west&&flooding()&&intro<0){
  for(let [j,[a,b]] of outdoorStalls.entries()){
  let cover=clamp(min((tide.at-2-j*.8)/3,(110-tide.at)/4),0,1)
  if(!cover||hypot(camX-a,camZ-b)>55)continue
@@ -1915,7 +1930,7 @@ function floodPlane(){
  let phase=sin(j*13.14+time*2.4),r=clamp(floor(2*mid-j+phase*min(5,(j-mid)*.08)),0,j-1)*W
  let opacity=clamp(.25+h*1.36,0,.89),tint=blend(blue,fog,min(.69,d/125))
  for(let i=0;i<W;i+=4,a+=4*dx,b+=4*dz){
- if(b>132||b>45&&a< -22||a>14&&abs(b)<6.2||(a+13)**2+(b-32)**2<100)continue
+ if(west?(b<34&&a< -115||a>43&&b>64&&b<78||hypot(a+29,b-4)<6||hypot(a+85,b-55)<6):(b>132||b>45&&a< -22||a>14&&abs(b)<6.2||(a+13)**2+(b-32)**2<100))continue
  let k=j*W+i
  if(depth[k]>inv&&depth[k+3]>inv)continue
  let wave=sin(i*.046+time*1.7+phase*5+j*.29)
@@ -1946,6 +1961,7 @@ const towardsDawn=()=>watch.clock<60
 const lightTime=()=>afterDark()?2:towardsDawn()?4:watch.clock<315?5:0
 let daylight=null
 function whereSafe(){
+ if(west)return artShelter(x,z)
  if(inside)return 'Basilica'
  if(overlook)return 'Bell tower'
  if(diners)return refuges[diners.i+1][2]
@@ -1958,6 +1974,7 @@ function nearestHaven(){
  return refuges.reduce((a,b)=>hypot(a[0]-x,a[1]-z)<hypot(b[0]-x,b[1]-z)?a:b)
 }
 function maskSpace(a,b){
+ if(west)return !artShelter(a,b)
  return !(a>13&&abs(b)<7)&&!(b>43&&refuges.slice(1,3).some(p=>abs(a-p[0])<5))&&hypot(a+13,b-32)>11
 }
 function weather(){
@@ -2000,7 +2017,7 @@ function nightHelp(){
  if(!inside&&!overlook)b.push(['Walking map',map])
  if(!flooding()&&!afterDark()&&!warning()&&!inside&&!overlook&&!seated)b.push(['Wait until dusk',()=>{watch.clock=449.8;dismiss();keep()}])
  if(!flooding()&&!washed()&&!inside&&!overlook&&!seated)b.push(['Start acqua alta',()=>{dismiss();startSurge()}])
- modal(flooding()?'Acqua alta':afterDark()?'The Mascherati':'Hearts & shelter','<small>'+timeLabel()+'　·　'+watch.hp+' / 5 hearts</small><p>Follow blue lights to the Basilica, bell tower, café or osteria to heal. Avoid white masks at night.</p><p>Deep water slows you. At high water you lose a heart every 8 seconds outside shelter. Find ◆ satchels after the flood.</p><p>Bread restores one heart, soup three. Chocolate makes you faster for 20 seconds.</p><small>Each moon coin pays 5 soldi. Lose all five hearts and wake at dawn with your quests intact, minus up to 3 soldi.</small>',b,'Keep playing')
+ modal(flooding()?'Acqua alta':afterDark()?'The Mascherati':'Hearts & shelter','<small>'+timeLabel()+'　·　'+watch.hp+' / 5 hearts</small><p>Follow blue lights to '+(west?'the boarding house, colour shop, studio or Frari':'the Basilica, bell tower, café or osteria')+' to heal. Avoid white masks at night.</p><p>Deep water slows you. At high water you lose a heart every 8 seconds outside shelter. Find ◆ satchels after the flood.</p><p>Bread restores one heart, soup three. Chocolate makes you faster for 20 seconds.</p><small>Each moon coin pays 5 soldi. Lose all five hearts and wake at dawn with your quests intact, minus up to 3 soldi.</small>',b,'Keep playing')
 }
 $('vital').onclick=nightHelp
 function resetDay(lost=false){
@@ -2032,7 +2049,7 @@ function tickCycle(dt){
  if(!inside&&!showing){hint('30 seconds to nightfall · Blue lights mean safety',5);for(let i=0;i<3;i++)chime(220,2.7,.15,i*1.1)}
  }
  if(before<480&&afterDark())markNight()
- if(time>=saveClock){saveClock=time+5;keep()}
+ if(time>=saveClock){if(west)caseFile.pos=[x,z,yaw];saveClock=time+5;keep()}
  let refuge=whereSafe()
  if(refuge){
  if(refuge!==lastCover){repair=0;tracking=false;routeKey='';if(!showing&&!inside&&(flooding()||afterDark()||watch.hp<5))hint('Safe · Rest here to heal',2.5)}
@@ -2101,7 +2118,7 @@ function stalk(dt,safe){
 function nightActors(){
  if(intro>=0||overlook||!afterDark())return
  for(let m of masks){
- let a=m.a,b=m.b,r=m.r
+ let a=m.a,b=m.b,r=m.r;let startFace=list.length
  if(hypot(a-camX,b-camZ)>53)continue
  let P=(s,h,t)=>[a+s*cos(r)-t*sin(r),h,b+t*cos(r)+s*sin(r)]
  cone(a,.06,b,.51,.242,1.38,'#161325',9)
@@ -2114,6 +2131,7 @@ function nightActors(){
  }
  cone(a,1.855,b,.49,.49,.064,'#140e22',9);cone(a,1.913,b,.3,.21,.21,'#180f20')
  cone(a,1.914,b,.311,.298,.046,m.hunt?'#ff5229':'#bd892e')
+ if(west&&groundY(a,b)>0)for(let q of list.slice(startFace))for(let pt of q.pts)pt[1]+=groundY(a,b)
  }
  for(let [i,[a,b]] of glints.entries())if(!(watch.found&(1<<i))&&hypot(a-x,b-z)<55){
  let h=1.21+.18*sin(time*2+i),p=cos(time*2)*.085,q=sin(time*2)*.085
@@ -2135,7 +2153,7 @@ function twilight(w,h){
  if(p){glow(p[0],p[1],min(88,p[2]*1.7),'#ffcc32');if(!postcard&&p[2]>12){fx.fillStyle='#fff6bc';fx.font='bold 19px Georgia';fx.textAlign='center';fx.fillText('☾',p[0],p[1]-12)}}
  }
  for(let m of masks){
- let p=point(m.a,1.73,m.b,.12)
+ let p=point(m.a,1.73+groundY(m.a,m.b),m.b,.12)
  if(!p||p[2]<10)continue
  glow(p[0],p[1],min(72,p[2]*.67),'#fff4ca')
  if(m.hunt&&!postcard){fx.font='bold 23px Georgia';fx.fillStyle='#ffb18c';fx.textAlign='center';fx.fillText('!',p[0],p[1]-p[2]*.58)}
@@ -2166,8 +2184,418 @@ function eat(g){
  return h===watch.hp?'Full health':'+'+(watch.hp-h)+' ♥'
 }
 
-if(typeof window!=='undefined')window.addEventListener('pagehide',keep)
-Promise.all([images(),decorate()]).then(()=>{square();surrounds();marketBuild();bundle();ready=true;$('direct').disabled=false;$('begin').disabled=false;$('loading').textContent=runData.last?'Continue playing':'Start playing'}).catch(err=>{console.error(err);$('loading').textContent='Reload';$('begin').disabled=false;$('begin').onclick=()=>location.reload()})
+// Chapter II. A compressed walk west, from the Mercerie to the Frari.
+const caseFile=ledger.stolenRed||(ledger.stolenRed={step:0,away:false,pos:null,paid:0})
+let west=false,homeCity,artCity,artPrint,artImage,printReady=false
+const artURL='https://upload.wikimedia.org/wikipedia/commons/f/f2/Tiziani,_assunta_01.jpg'
+const bridges=[[-4,32,12,5.8,2.15],[-54,-40,27,3.2,1.15],[-105,-98,58,2.8,.65]]
+const banks=[[32,-8,61,115],[-40,-10,-4,42],[-98,8,-54,70],[-146,34,-105,81],[-137,6,-115,36]]
+const westHavens=[[49,71,'Your room'],[-29,4,'Colour shop'],[-85,55,'Studio'],[-126,22,'Frari']]
+const westMoon=[[36,52],[-19,29],[-64,16],[-91,64],[-139,46]]
+const westDrops=[[39,20],[-12,29],[-67,48]]
+const westPatrol=[[38,89],[39,32],[-18,22],[-34,34],[-69,43],[-94,21],[-119,64]]
+const gate=[-4,-26],returnGate=[48,109]
+const artSteps=[
+ [48,81,'Rent a room','A bed above the Mercerie','Bianca has a spare room. The key costs 40 soldi once. Short on cash? Play a tune for her.'],
+ [49,69,'Meet the stranger','A visitor in blue','Walk through the open door. A man in blue is waiting beside your desk.'],
+ [37,53,'Catch the first scrap','A trail of red','A courier ripped up the order. Run through three red scraps before the ink runs. You can still finish if you miss the bonus.'],
+ [40,15,'Catch the second scrap','The canal','Keep the water on your left. The second scrap is near the bridge.'],
+ [11,12,'Cross Rialto','Above the Grand Canal','Run over the bridge. Catch the last scrap on the crest.'],
+ [-29,4,'Match the pigments','The colour merchant','Bring the scraps to Lucia under the striped canopy. Rebuild the colour order to reveal the buyer.'],
+ [-85,55,'Visit the painter','A suspicious study','Cross the little canal into San Polo. Look for the big gilded easel.'],
+ [-126,16,'Study Titian at the Frari','Follow the red','Cross the last bridge. Walk through the tall church doors and look closely at the altarpiece.'],
+ [-85,55,'Find the false study','Two panels, one lie','Return to the studio. Look at the position of the red cloaks, as well as the colour of the cloth.'],
+ [49,69,'Bring the proof home','The blue coat','Take the evidence back across Rialto. Your visitor is waiting at the boarding house.']
+]
+let paperStart=null,visitorWalk=0
+const artJob=()=>artSteps[caseFile.step]
+const artGoal=()=>west?(artJob()?.slice(0,2)||returnGate):gate
+const artDistrict=()=>x>32?(whereSafe()?'Casa della Luna':'Mercerie'):x>=-4?'Ponte di Rialto':x>=-40?'Rialto market':x>=-98?'San Polo':z<34?'Inside the Frari':'Campo dei Frari'
+function artFloor(a,b){
+ for(let [l,r,v,w,h]of bridges)if(a>l&&a<r&&abs(b-v)<=w+.5)return h*(1-abs(2*(a-l)/(r-l)-1))
+ return 0
+}
+function artOpen(a,b){
+ if(!(banks.some(([l,t,r,u])=>a>l+.4&&a<r-.4&&b>t+.4&&b<u-.4)||bridges.some(([l,r,v,w])=>a>=l-1&&a<=r+1&&abs(b-v)<w-.55)))return false
+ if(!caseFile.step&&a>43&&b<78.2&&b>64)return false
+ return !solid.some(([u,v,w,d])=>abs(a-u)<w+.28&&abs(b-v)<d+.28)
+}
+function artShelter(a,b){
+ if(!caseFile.step&&hypot(a-48,b-81)<4)return 'Casa Luna'
+ if(a>43&&b>64&&b<78&&caseFile.step)return 'Your room'
+ if(a< -115&&a> -137&&b<34)return 'Frari'
+ for(let [u,v,n]of westHavens.slice(1,3))if(hypot(u-a,v-b)<6)return n
+ return ''
+}
+function artLabel(txt,width=4){
+ let tile=material(256,c=>{
+ c.fillStyle='#103337';c.fillRect(0,0,256,256);c.strokeStyle='#d5974e';c.lineWidth=7;c.strokeRect(5,9,246,238)
+ c.save();c.scale(1,4);c.fillStyle='#ffe8b5';c.textAlign='center';c.font='bold 29px Georgia';c.fillText(txt,128,43,229);c.restore()
+ },50)
+ return tile
+}
+function artBuild(){
+ list=staticWorld
+ const timber='#633627',ivory='#eed7ab',brick='#a5523b'
+ function block(a,b,w,d,h,colour=timber,y=0){box(a,y,b,w,h,d,colour);obstacle(a,b,w,d)}
+ function house(l,t,r,u,i){
+ let a=(l+r)/2,b=(t+u)/2,w=r-l,d=u-t,h=11+(i*13%8)
+ block(a,b,w,d,h,brick,-.65)
+ for(let z0 of [t-.02,u+.02])wall(l,z0,r,z0,-.6,h,walls[i%4*2],max(1,round(w/13)))
+ for(let x0 of [l-.02,r+.02])wall(x0,t,x0,u,-.6,h,walls[i%4*2+1],max(1,round(d/13)))
+ box(a,h,b,w+.55,.32,d+.55,ivory);box(a,h+.32,b,w+.8,.37,d+.8,'#a94a30')
+ box(a+1,h+.6,b,1,2,1,brick);box(a+1,h+2.56,b,1.4,.32,1.4,ivory)
+ }
+ for(let [l,t,r,u]of banks){
+ ground(l,t,r,u,0,paving)
+ box((l+r)/2,-1.4,(t+u)/2,r-l,1.38,u-t,'#a68267')
+ }
+ let i=0
+ for(let [a,b,c,d]of [[61,-10,73,120],[21,-20,61,-8],[-41,-22,-3,-10],[-41,42,-4,53],[-99,-5,-53,8],[-98,70,-54,81],[-146,81,-105,92],[-157,9,-146,81],[-146,19,-137,34],[-115,18,-105,34],[31,115,61,126],[44,20,60,64],[32,79,41,114],[-75,8,-55,19],[-98,39,-79,49],[-75,53,-54,69]]){
+ let n=Math.ceil(max(c-a,d-b)/17)
+ for(let j=0;j<n;j++){let U=k=>mix(a,c,k/n),V=k=>mix(b,d,k/n)
+ if(c-a>d-b)house(U(j),b,U(j+1),d,i++);else house(a,V(j),c,V(j+1),i++)}
+ }
+ // Boarding house, with an open front, a canal window, bed, rug and desk.
+ block(43,71,.32,14,5,brick);block(52,64.22,18,.35,5,brick)
+ for(let [a,w]of [[44.5,3],[55.5,11]])block(a,78,w,.4,5,'#ca754e')
+ box(48,3.55,78,4,1.45,.4,timber);wall(45.8,78.24,50.2,78.24,3.64,4.7,artLabel('CASA LUNA'))
+ box(52,4.95,71,18,.18,14,'#643122');box(52,5.14,71,18,9,14,brick)
+ wall(43,78.06,61,78.06,5.13,14,walls[4]);wall(42.92,64,42.92,78,5.13,14,walls[5])
+ for(let u=44;u<61;u+=2)box(u,4.65,71,.18,.32,14,timber)
+ box(51.9,.008,71,17.6,.02,13.9,'#a16941')
+ for(let j=0;j<5;j++)box(49,.04+j*.006,72,5.2-j*.32,.005,7-j*.32,[warm,rose,sand,teal,'#772936'][j])
+ block(57,68,3,5,.63);box(57,.64,68,3,.23,5,ivory);box(57,.88,68.8,3,.08,3.4,teal);box(57,.88,66.3,2.4,.25,1,ivory)
+ block(47,66,4,1.6,1);box(47,1.02,66,1,.05,1,ivory,.26)
+ for(let z0 of [67,72,75]){box(43.21,1.25,z0,.04,2.32,1.9,'#f7c47a');box(43.26,1.22,z0,.08,2.4,.09,timber);box(43.26,2.4,z0,.08,.08,2,timber)}
+ for(let [a,b] of [[45,66],[58,72],[-126,12]]){cone(a,1,b,.09,.08,.55,ivory);oval(a,1.55,b,.08,.29,warm);lamps.push([a,1.73,b])}
+ // Canal crossings. Stone parapets and a double row of shops on Rialto.
+ for(let [l,r,v,w,h]of bridges){
+ let big=w>4,n=big?12:6,dx=(r-l)/n
+ for(let j=0;j<n;j++){
+ let a=l+j*dx,A=a+dx,Y=artFloor(a,v),T=artFloor(A,v)
+ face([[a,Y,v-w],[A,T,v-w],[A,T,v+w],[a,Y,v+w]],paving,dx/3,w*.5)
+ for(let k of [-1,1]){
+ let b=v+w*k
+ face([[a,Y,b],[A,T,b],[A,T-.65,b],[a,Y-.65,b]],bone)
+ bar([a,Y+.92,b],[A,T+.92,b],.13,bone)
+ for(let u=0;u<1;u+=.25)cone(a+dx*u,mix(Y,T,u),b,.082,.082,.94,bone,5)
+ if(big&&j>=2&&j<10&&j!==5&&j!==6){
+ box(a+dx/2,(Y+T)/2-.2,b-k,dx,3.65,2,timber)
+ wall(a,b-k*2.02,A,b-k*2.02,(Y+T)/2+.36,(Y+T)/2+3.3,walls[(j%4)*2])
+ box(a+dx/2,(Y+T)/2+3.42,b-k,dx+.14,.28,2.76,brick);obstacle(a+dx/2,b-k,dx,2)
+ }
+ }
+ }
+ if(big)for(let k of [-1,1]){
+ let b=v+3.6*k;box(14,2,b,6,.5,.7,bone);box(14,2,b+1.9*k,6,4,1.1,bone)
+ for(let a of [11,17])box(a,1.6,b,.52,4.8,.68,ivory)
+ for(let j=0;j<10;j++){let p=t=>[14+3*cos(t*pi/10),6.3+2.9*sin(t*pi/10),b];bar(p(j),p(j+1),.32,ivory)}
+ }
+ }
+ for(let [a,b]of [[-29,1],[-13,0],[-20,36],[-35,20],[-64,40]]){
+ block(a,b,5,1.7,.91)
+ for(let k of [-1,1])box(a+k*2.36,.9,b,.095,2.4,.095,timber)
+ face([[a-2.9,2.7,b+2],[a+2.9,2.7,b+2],[a+2.9,3.6,b-1],[a-2.9,3.6,b-1]],clothTile)
+ for(let j=0;j<7;j++)cone(a-1.96+j*.64,.91,b,.29,.18,.43,[rose,warm,teal][j%3])
+ }
+ wall(-31,3.05,-27,3.05,2.2,3.1,artLabel('COLORI'))
+ wall(45,114.4,51,114.4,2.7,4,artLabel('S. MARCO'))
+ for(let [a,b]of [[34,103],[34,69],[34,30],[34,-2],[-6,34],[-6,2],[-38,11],[-56,60],[-94,59],[-110,43],[-141,68],[51,80]])lantern(a,b)
+ for(let a of [30,-2])for(let b of [-1,27,41,56,73,93,114]){
+ cone(a,-1,b,.21,.19,4,teal);for(let j=0;j<4;j++)cone(a,.14+j*.71,b,.224,.21,.26,bone);cone(a,3,b,.28,.01,.52,warm)
+ }
+ for(let [a,b]of [[-20,17],[-68,31],[-135,65]]){block(a,b,2,2,.37,bone);cone(a,.37,b,1.17,.87,1.07,sand);cone(a,1.42,b,1.13,1.13,.24,ivory);cone(a,1.67,b,.8,.8,.02,black)}
+ function frame(a,b,w,h,y,tex){
+ box(a,y-.22,b,w+.49,h+.44,.28,timber);box(a,y-.15,b+.15,w+.32,h+.3,.1,warm)
+ wall(a-w/2,b+.22,a+w/2,b+.22,y,y+h,tex)
+ }
+ artPrint=material(512,(c,w,h)=>{c.scale(w/200,h/380);study(c)},66)
+ frame(-85,49.4,2.32,4.4,.65,artPrint);wall(-88,49.5,-82,49.5,5.5,6.7,artLabel('BOTTEGA'))
+ // Frari church. Brick front, rose windows and vaulted nave.
+ block(-126,6.5,22,.65,20,brick)
+ for(let a of [-137,-115])block(a,20,.6,28,17,brick)
+ for(let a of [-132.9,-119.1])block(a,34,8.2,.8,17,brick)
+ box(-126,7,34,6,10,.8,brick);box(-126,16.99,20,22,.24,28,timber)
+ face([[-137,17,34.35],[-115,17,34.35],[-126,23,34.35]],brick)
+ for(let s of [-1,1])bar([-126,23,34.46],[-126+s*11,17,34.46],.22,ivory)
+ for(let a of [-136.7,-129,-123,-115.3])box(a,0,34.55,.54,17,.57,ivory)
+ for(let [a,r]of [[-126,2.68],[-133,1.16],[-119,1.16]]){
+ let P=(t,m,z0)=>[a+cos(t)*m,12+sin(t)*m,z0]
+ for(let j=0;j<20;j++){let q=j*pi/10
+ face([P(q,r,34.48),P(q+pi/10,r,34.48),[a,12,34.48]],j%2?teal:'#342337')
+ bar(P(q,r,34.51),P(q+pi/10,r,34.51),.14,bone)
+ if(j%2===0)bar([a,12,34.55],P(q,r,34.55),.065,bone)
+ }
+ }
+ for(let a of [-132,-120])for(let b of [10,17,24,31]){
+ col(a,b,8,.61)
+ for(let j=0;j<8;j++){let P=t=>[-126+(a+126)*cos(t*pi/16),8+7*sin(t*pi/16),b];bar(P(j),P(j+1),.34,bone)}
+ lamps.push([a,5,b]);box(a,4.55,b,.96,1,.96,warm)
+ }
+ box(-126,.02,22,4,.036,23,'#782530')
+ block(-126,9,9,3,1.16,bone);frame(-126,7.55,5.36,10.2,1.45,artPrint)
+ for(let a of [-131,-121])for(let b of [13,20,27])block(a,b,3.4,1,.86)
+ box(-141,0,24,5,35,5,brick);box(-141,33,24,5.6,2.4,5.6,bone);cone(-141,35.4,24,3.7,.02,6,teal,4)
+ // Inlaid room panels, shutters and a little writing table.
+ const panels=material(256,c=>{
+ c.fillStyle='#865436';c.fillRect(0,0,256,256)
+ for(let i=0;i<8;i++){let x=i*32;c.fillStyle=i%2?'#8c4c2e':'#673724';c.fillRect(x,0,31,256);c.fillStyle='#a6643e';c.fillRect(x,0,2,256)}
+ for(let q=0;q<2;q++)for(let i=0;i<2;i++){c.fillStyle='#532821';c.fillRect(q*128+9,i*128+7,110,112);c.strokeStyle='#cc8e52';c.strokeRect(q*128+14,i*128+12,100,102);c.fillStyle='#7b442b';c.fillRect(q*128+19,i*128+17,90,92)}
+ },62)
+ wall(43.2,64.44,60.9,64.44,.05,1.5,panels,6)
+ wall(43.2,64.44,60.9,64.44,1.5,4.8,stone,5,1)
+ wall(43.2,64.42,43.2,77.7,.05,1.2,panels,5)
+ for(let [a,b]of [[44.4,46],[50,60.8]]){
+ wall(a,78.25,b,78.25,0,4.9,panels,Math.ceil((b-a)/3))
+ }
+ for(let a of [45.9,50.1]){box(a,.01,78.25,.22,3.7,.43,ivory);box(a,3.41,78.25,.48,.19,.69,warm)}
+ for(let a of [53,57]){
+ box(a,2,78.32,2.45,2.24,.18,timber);box(a,2.15,78.44,2.2,1.94,.14,'#ffcc86')
+ for(let j of [-1,0,1])box(a+j*.56,2.13,78.53,.07,2,.08,black)
+ box(a,3.1,78.53,2.32,.07,.08,black)
+ box(a,1.9,78.52,2.84,.18,.62,ivory)
+ }
+ for(let a of [55.5,58.5])for(let b of [65.55,70.45]){cone(a,.05,b,.09,.09,2,timber);oval(a,2,b,.16,.32,warm)}
+ box(57,1,65.55,3.2,.74,.22,timber)
+ for(let j=0;j<8;j++)box(46.1+j*.11,1.04,65.55,.1,.34+.11*sin(j),.25,[teal,rose,timber][j%3])
+ box(52,1.7,64.59,2.34,2.23,.08,timber)
+ wall(51,64.65,53,64.65,1.8,3.8,walls[2])
+ for(let a of [-132.9,-119.1])wall(a-4.1,34.42,a+4.1,34.42,0,16.9,stone,3,5)
+ wall(-129,34.42,-123,34.42,7,17,stone,2,3)
+ for(let a of [-136.7,-129,-123,-115.3]){
+ box(a,.02,34.73,.47,17.22,.79,bone)
+ box(a,16.6,34.73,.88,.39,1,ivory);cone(a,17.2,34.73,.48,.03,2,brick,6)
+ }
+ for(let a of [-133,-119])for(let u of [-1,1]){
+ let h=a+1.27*u
+ box(h,2.5,34.58,1.17,5.36,.15,bone);box(h,2.72,34.69,.93,4.99,.13,'#223944')
+ box(h,2.77,34.78,.087,4.92,.06,ivory)
+ }
+ for(let j=0;j<18;j++){
+ let P=t=>[-126+3.2*cos(t*pi/18),6.4+3.2*sin(t*pi/18),34.84]
+ bar(P(j),P(j+1),.18,ivory)
+ }
+ for(let a of [-136.66,-115.34])wall(a,7,a,34,0,16.97,stone,7,5)
+ wall(-136.8,6.86,-115.2,6.86,0,16.97,stone,6,5)
+ for(let k of [-1,1]){
+ let a=-126+k*3.38
+ box(a,1.1,7.93,.66,11.54,.71,ivory)
+ for(let y of [1.1,2,11.96,12.7])box(a,y,7.93,1,.29,1,warm)
+ for(let j=0;j<6;j++){let u=-126+k*(1.42+j*.4);cone(u,1.14,10,.072,.063,.42+.086*j,bone);oval(u,1.56+.086*j,10,.062,.16,warm)}
+ }
+ for(let b of [10,17,24,31])for(let k of [-1,1]){
+ let a=-126+k*9
+ wall(a,b-1.2,a,b+1.2,2.1,9.2,panels)
+ box(a-k*.1,2.6,b,.1,6,1.73,'#b57b48')
+ box(a-k*.18,2.8,b,.08,5.62,1.55,'#efd89f')
+ box(a-k*.27,2.8,b,.08,5.62,.12,timber)
+ for(let j=0;j<4;j++)box(a-k*.27,3.7+j*1.25,b,.08,.13,1.69,timber)
+ }
+ // Stepped approaches and framed shopfronts.
+ for(let k of [-1,1]){
+ let b=12+3.76*k
+ for(let a of [3.5,6.5,9.5,18.5,21.5,24.5]){
+ let h=artFloor(a,12)
+ box(a,h+.14,b-k*.17,2.8,2.74,.15,timber)
+ box(a,h+.58,b-k*.26,2.4,1.9,.09,'#302928')
+ box(a,h+.76,b-k*.35,2.54,.12,.62,ivory)
+ box(a,h+2.74,b-k*.35,2.89,.17,.88,k>0?teal:rose)
+ for(let j=0;j<5;j++)cone(a-1+j*.49,h+.83,b-k*.46,.138,.08,.27+.21*abs(sin(j)),[bone,warm,teal,rose][j%4])
+ }
+ for(let a of [2.04,25.96])wall(a,b,a,b+k*2,artFloor(a,12),artFloor(a,12)+3.43,panels)
+ }
+ reflectWorld=staticWorld.filter(q=>q.pad>3)
+ bundle()
+}
+// A colour study remains available when a school network blocks the photograph.
+function study(c,fake=false){
+ function shape(col,...pts){c.fillStyle=col;c.beginPath();for(let i=0;i<pts.length;i+=2)c.lineTo(pts[i],pts[i+1]);c.closePath();c.fill()}
+ function dot(a,b,r,color){c.fillStyle=color;c.beginPath();c.arc(a,b,r,0,TAU);c.fill()}
+ c.fillStyle='#2b191b';c.fillRect(0,0,200,380)
+ c.save();c.beginPath();c.arc(100,100,97,pi,TAU);c.lineTo(197,378);c.lineTo(3,378);c.closePath();c.clip()
+ let g=c.createLinearGradient(0,0,0,380)
+ ;['#ab5519','#ffcd54','#db8130','#5a8db0','#183955','#180e14'].forEach((v,i)=>g.addColorStop(i/5,v))
+ c.fillStyle=g;c.fillRect(0,0,200,380)
+ for(let i=0;i<31;i++){let t=TAU*i/31;shape('#ffe9984a',100,121,100+172*cos(t),121+172*sin(t),100+172*cos(t+.062),121+172*sin(t+.062))}
+ const scarlet='#db2e19',blue='#132d50'
+ for(let i=0;i<40;i++)dot(99+93*cos(i*.67),114+97*sin(i*.67),10+i%8,['#6b3228','#a04c26','#f0943c'][i%3])
+ shape('#552d26',29,35,107,10,184,63,110,44,71,70);dot(98,57,14,'#edb980')
+ for(let i=0;i<17;i++)dot(i*13,189+28*sin(i*.2),22,i%2?'#fcce7d':'#d88d59')
+ for(let i=0;i<9;i++){let t=i*.78;dot(103+79*cos(t),159+55*sin(t),10,'#793728');dot(104+79*cos(t),162+55*sin(t),8,'#faba79')}
+ shape(blue,43,199,77,113,118,111,161,191,114,212)
+ shape(scarlet,62,210,87,119,61,108,39,79,81,103,112,104,155,71,135,110,116,119,134,197,98,211)
+ shape('#8c1317',95,150,119,118,129,198,109,204);shape(blue,70,105,111,116,131,100,118,135,151,199,108,158)
+ dot(99,93,15,'#4c2c27');dot(96,95,11,'#f5ba78')
+ for(let i=0;i<10;i++){
+ let u=9+i*20,v=269+19*cos(5*i),col=i===2||i===(fake?4:8)?scarlet:[blue,'#b17727','#e5b77b','#45252a'][i%4]
+ shape(col,u-23,384,u-12,v+16,u,v+7,u+18,v+16,u+27,380)
+ dot(u,v,12,'#492526');dot(u+2,v+2,9,'#d48c57')
+ if(i===2||i===8)shape(col,u-6,v+22,u+9,v+14,u+(i===2?36:-21),v-51,u+(i===2?29:-28),v-52)
+ }
+ c.restore()
+}
+function fetchTitian(){
+ if(artImage||typeof Image==='undefined')return
+ artImage=new Image();artImage.crossOrigin='anonymous';artImage.referrerPolicy='no-referrer'
+ artImage.onload=()=>{
+ let tex=material(512,c=>c.drawImage(artImage,0,0,512,512),66)
+ Object.assign(artPrint,tex);printReady=true;cacheKey=''
+ }
+ artImage.src=artURL
+}
+function showStudies(){
+ let nodes=$('card').querySelectorAll('canvas.study')
+ for(let node of nodes){
+ if(!node.getContext)continue
+ let c=node.getContext('2d')
+ if(node.dataset.kind==='print'&&printReady)c.drawImage(artImage,0,0,400,760)
+ else {c.scale(2,2);study(c,node.dataset.kind==='fake')}
+ }
+}
+const panel=k=>'<canvas class="study" width="400" height="760" data-kind="'+k+'" role="img" aria-label="Colour composition study"></canvas>'
+function swapCity(out){
+ if(west===out)return
+ const grab=()=>({staticWorld,regions,reflectWorld,solid:solid.slice(),lamps:lamps.slice(),refuges:refuges.slice(),glints:glints.slice(),patrols:patrols.slice(),wreckage:wreckage.slice()})
+ if(!west)homeCity=grab()
+ west=out
+ if(out&&!artCity){
+ staticWorld=[];regions=[];solid.length=lamps.length=0;artBuild()
+ artCity={...grab(),refuges:caseFile.step?westHavens:[[48,81,'Casa Luna'],...westHavens.slice(1)],glints:westMoon,patrols:westPatrol,wreckage:westDrops};fetchTitian()
+ }
+ const viewData=out?artCity:homeCity
+ ;({staticWorld,regions,reflectWorld}=viewData)
+ for(let [arr,id]of [[solid,'solid'],[lamps,'lamps'],[refuges,'refuges'],[glints,'glints'],[patrols,'patrols'],[wreckage,'wreckage']])arr.splice(0,arr.length,...viewData[id])
+ tilesOpen=null;cacheKey=routeKey=lastCover='';tracking=false;path=[];masks.length=0;chased=0
+ if(afterDark())sendMasks()
+ grace=time+6
+}
+function enterStreet(out,resume=false){
+ swapCity(out);caseFile.away=out
+ let p=out?[48,104,0]:[-4,-24,pi]
+ if(resume&&out&&caseFile.pos&&artOpen(...caseFile.pos))p=caseFile.pos
+ ;[x,z,yaw]=p;heading=yaw;y=groundY(x,z);pitch=-.13;moving=speed=0;route=null;overlook=seated=false;intro=-1;startAt=time
+ if(out)caseFile.pos=p;else runData.last=p
+ dismiss();weather();look();directions(true);keep()
+ hint(out?'Chapter II　·　The Stolen Red':'Back in San Marco',3)
+}
+function artCast(){
+ list=dynamic=[]
+ if(!hideHero)cloth(x,y,z,heading,1,walkPhase,moving)
+ for(let [a,b,i]of [[51,81,3],[50-visitorWalk,68+visitorWalk*2.1,4],[-29,2.8,5],[-83,53,6],[-120,19,2],[-18,34,0],[-13,2,1],[-64,42,7]]){
+ if(i===4&&(!caseFile.step||caseFile.step===10))continue
+ human(a,b,Math.atan2(x-a,b-z),i,i===4&&visitorWalk>0&&visitorWalk<1?time*6:0)
+ }
+ for(let i=0;i<21;i++){
+ let [a,b,dx,dz]=[[38,33,0,19],[-20,12,11,0],[-70,24,12,0],[-125,61,11,0],[-88,62,6,0]][i%5]
+ let t=time*.23+i*1.8
+ human(a+dx*sin(t)+i%3,b+dz*sin(t)+i%4,Math.atan2(dx*cos(t),-dz*cos(t)),i%9,time*6+i)
+ }
+ for(let [a,b]of [[6,42],[25,65],[18,-3],[-46,12]])if(hypot(x-a,z-b)<85)boat(a,b+5*sin(time*.15+a),0,false)
+ if(hypot(x-14,z-33)<100)boat(15,21+42*(1+sin(time*.079)),pi,true)
+ if(caseFile.step>=2&&caseFile.step<=4){
+ let [a,b]=artGoal(),v=artFloor(a,b)+1.27+.24*sin(time*3)
+ box(a,v,b,.78,.59,.06,'#f03822',time*2);box(a,v+.14,b,.8,.08,.09,bone,time*2)
+ }
+ if(caseFile.step===10){wall(51,64.72,53,64.72,.8,4.6,artPrint)}
+ nightActors();tideProps()
+}
+function artNext(prize=0){
+ caseFile.step++;if(caseFile.step===1){refuges[0]=artCity.refuges[0]=westHavens[0]}caseFile.paid+=prize;ledger.cash+=prize;routeKey='';tracking=false
+ if(west)caseFile.pos=[x,z,yaw]
+ keep();dismiss();directions(true)
+ for(let j=0;j<3;j++)chime([392,494,587][j],.46,.094,.11*j)
+ hint((artJob()?.[2]||'The Stolen Red · Case closed')+(prize?'　+'+prize+' soldi':''),3.4)
+}
+function artTick(dt){
+ if(caseFile.step===1&&z<78&&x>43)visitorWalk=min(1,visitorWalk+dt*.65)
+ 
+ if(caseFile.step>=2&&caseFile.step<=4){
+ let [a,b]=artGoal()
+ if(hypot(a-x,b-z)<2.55){
+ if(caseFile.step===2)paperStart=time
+ let last=caseFile.step===4,bonus=last&&paperStart!==null&&time-paperStart<=25
+ artNext(last?(bonus?8:4):0)
+ if(last){paperStart=null;hint(bonus?'All three! +8 soldi · Speed bonus':'All three! +4 soldi · Find Lucia',3)}
+ }
+ }
+ directions()
+}
+function artAction(){
+ if(!west){
+ if(!gig()&&hypot(x-gate[0],z-gate[1])<4.4)return ['Walk into the Mercerie',()=>enterStreet(true)]
+ return
+ }
+ if(hypot(x-48,z-109)<3.2)return ['Return to San Marco',()=>enterStreet(false)]
+ let job=artJob()
+ if(job&&hypot(x-job[0],z-job[1])<4.2&&![2,3,4].includes(caseFile.step))return [job[2],artTalk]
+ if(artShelter(x,z)==='Your room'&&caseFile.step)return ['Your room',room]
+ if(hypot(x+126,z-16)<5)return ['Look at Titian',()=>gallery(false)]
+ if(hypot(x+29,z-4)<4)return ['Lucia · Colour merchant',()=>modal('Lucia','<p>“A painter thinks in colour the way you think in sound. Repeat a colour and the eye will follow it.”</p>',[])]
+ if(hypot(x+85,z-55)<5)return ['The painter',()=>modal('Caterina','<p>“My father taught me to copy the masters. Now I sign my own work.”</p>',[])]
+ return null
+}
+function room(){
+ modal('Your room','<small>Casa della Luna　·　Key paid in full</small><p>Rest here to recover all five hearts. Your progress saves as you walk.</p>'+(caseFile.step===10?'<p>A framed print hangs above your desk. Under it lies a sealed letter for Antonio Vivaldi.</p>':''),[['Rest',()=>{watch.hp=5;keep();dismiss();hint('Five hearts restored')}],['Case notes',artNotes]])
+}
+function rentSong(){
+ let k=0,seq=[0,2,1,0],tones=['Low','Middle','High']
+ function play(){modal('A song for a room','<p>Play Bianca’s tune to earn the missing '+(40-ledger.cash)+' soldi.</p><p>'+seq.map((s,i)=>i<k?'✓':i===k?'<b style="color:#ffcd71">'+tones[s]+'</b>':tones[s]).join('　')+'</p>',tones.map((n,i)=>[n,()=>{chime([330,440,494][i],.44,.12);k=i===seq[k]?k+1:0;if(k===4){ledger.cash=40;keep();artTalk()}else play()}]))}
+ play()
+}
+const palette=['Vermilion','Gold','Ultramarine'],swatches=['#d74127','#f4b93b','#3859ae']
+function pigments(){
+ let k=0,seq=[2,0,1,0]
+ function draw(msg='Match the torn order from left to right.'){
+ modal('Lucia’s pigments','<small>Rialto market　·　'+msg+'</small><div class="chips">'+seq.map((p,i)=>'<span style="background:'+swatches[p]+'">'+(i<k?'✓':['V','G','U'][p])+'</span>').join('')+'</div>',palette.map((name,i)=>[name,()=>{
+ if(seq[k]!==i){chime(155,.4,.08);return draw('Look for the first letter on the jar.')}
+ chime([523,659,784][i],.51,.08)
+ if(++k<4)return draw()
+ artNext(6);modal('A name in the fold','<p>Lucia flattens the paper. “Caterina ordered these pigments for two copies of the same painting. But someone ordered extra red in her name.”</p><small>+6 soldi　·　Find the painter in San Polo.</small>',[],'Follow the trail')
+ }]))}
+ draw()
+}
+function gallery(quest=true,msg='Trace the red from two cloaks below to Mary’s dress. What shape do those three points make?'){
+ modal('The Assumption','<div class="studyrow">'+panel('print')+'<div><small>TITIAN　·　1516–18</small><p>'+msg+'</p><small>'+(printReady?'Frari altarpiece':'Simplified colour study')+' · <a href="https://commons.wikimedia.org/wiki/File:Tiziani,_assunta_01.jpg" target="_blank" rel="noopener">Original</a></small></div></div>',quest?[['A triangle',()=>{artNext(5);modal('Three points of red','<p>Two low cloaks. One high dress. Your eye climbs from the crowd to Mary like a rising melody.</p><small>+5 soldi　·　Find the altered study in San Polo.</small>',[],'Back to the studio')}],['A straight line',()=>gallery(true,'Look above the two apostles in red. Mary makes a high third point.')]]:[])
+ showStudies()
+}
+function compareArt(msg='One study moves the right-hand red cloak to the middle. Which one was altered?'){
+ if(caseFile.fake===undefined){caseFile.fake=Math.random()<.5?0:1;keep()}
+ modal('Spot the forgery','<small>'+msg+'</small><div class="studyrow">'+[0,1].map(i=>panel(i===caseFile.fake?'fake':'copy')).join('')+'</div>',[0,1].map(i=>[i?'Right panel':'Left panel',()=>{
+ if(i!==caseFile.fake)return compareArt('The correct study has red at both lower corners. Pick the other one.')
+ artNext(9);modal('Under the frame','<p>Caterina lifts the back. A bill of sale calls her practice panel an original Titian. The buyer’s seal bears a blue coat.</p><p>“That is your patron’s seal. Take this bill to him. Ask why he paid you to find it.”</p><small>+9 soldi　·　Return to Casa della Luna.</small>',[],'Carry the bill home')
+ }]))
+ showStudies()
+}
+function finishCase(report){
+ caseFile.report=report;artNext(report?30:25);watch.hp=5;keep();applause();celebrate=time+5;phrase(1)
+ modal('The Stolen Red','<small>CHAPTER II　◆　CASE CLOSED</small><p>“I was the buyer,” says Marcello. “I nearly paid a fortune. You saved my purse and Caterina’s name.”</p><p>'+(report?'The copyist prints your warning. No one buys the fake.':'Caterina signs both studies and hangs them side by side.')+'</p><p>A violin sounds in the street. A letter slides under your door. <em>For Don Antonio Vivaldi. Deliver by hand.</em> When you look outside, the musician is gone.</p><small>+'+(report?30:25)+' soldi　·　Framed print unlocked in your room</small>',[['View the print',()=>gallery(false)]],'Keep exploring')
+}
+function artTalk(){
+ switch(caseFile.step){
+ case 0:return modal('Casa della Luna','<small>BIANCA　·　'+purse()+'</small><p>“I heard you play in the Piazza! Forty soldi gets you a bed, a key and a desk. A man in a blue coat has been asking for you.”</p>',ledger.cash<40?[['Play for rent',rentSong]]:[['Rent · 40 soldi',()=>{if(ledger.cash>=40){ledger.cash-=40;tilesOpen=null;artNext();hint('Room key! Walk through the open door.',4)}}]])
+ case 1:return modal('The man in blue','<small>MARCELLO　·　ART COLLECTOR</small><p>“Somebody is selling a fake Titian. The courier tore up my only lead and ran for Rialto. See that red paper in the street? Catch it!”</p>',[['Take the job',()=>artNext()]])
+ case 5:return pigments()
+ case 6:return modal('Caterina’s studio','<p>“A Titian? He died in 1576! I make studies of his paintings. Someone changed one while I was out.”</p><p>“Go to the Frari. Remember where Titian put the red. Whoever changed my work got it wrong.”</p>',[['Examine the original',()=>artNext()]])
+ case 7:return gallery()
+ case 8:return compareArt()
+ case 9:return modal('A familiar seal','<p>Marcello spots the bill in your hand. “The seal is mine. I can explain. But first, what would you do about the fake?”</p>',[['Warn the market',()=>finishCase(true)],['Let Caterina sign it',()=>finishCase(false)]])
+ }
+}
+function artNotes(){
+ let job=artJob()
+ modal(job?job[3]:'The Stolen Red','<small>CHAPTER II　·　'+caseFile.step+' / 10　·　'+caseFile.paid+' soldi earned</small><p>'+(job?job[4]:'Case closed. Your next delivery is addressed to Antonio Vivaldi. Explore the city or return to the Piazza.')+'</p>'+(!west?'<small>Walk under the clock tower to enter the Mercerie.</small>':''),[['Walking map',map],['History',artHistory]],'Keep walking')
+}
+function artHistory(){
+ modal('Venice in colour','<p>Titian died in 1576. His <em>Assumption</em> was painted in 1516–18 for the Frari, where a Venetian in 1725 could see it.</p><p>The mystery, characters, studies and rent are fictional. Streets and buildings are compressed for play.</p><small><a href="https://www.nationalgallery.org.uk/artists/titian" target="_blank" rel="noopener">National Gallery</a> · <a href="https://commons.wikimedia.org/wiki/File:Tiziani,_assunta_01.jpg" target="_blank" rel="noopener">Titian via Wikimedia Commons</a></small>',[],'Back',artNotes)
+}
+function artMap(){
+ let t=tracking?nearestHaven():artGoal()
+ modal('Across Venice','<svg viewBox="-152 -16 220 143" style="width:100%;max-height:46vh" role="img" aria-label="Walking route across three bridges"><rect x="-152" y="-16" width="220" height="143" fill="#145060"/>'+banks.map(([l,v,r,b])=>'<rect x="'+l+'" y="'+v+'" width="'+(r-l)+'" height="'+(b-v)+'" fill="#ebcf99"/>').join('')+bridges.map(([l,r,v,w])=>'<rect x="'+l+'" y="'+(v-w)+'" width="'+(r-l)+'" height="'+2*w+'" fill="#fff1ca"/>').join('')+'<polyline points="'+path.map(p=>p.join(',')).join(' ')+'" fill="none" stroke="#b85a26" stroke-width="1.5"/>'+moonMap()+'<g font-size="6" font-weight="bold" fill="#322933" text-anchor="middle"><text x="-126" y="41">FRARI</text><text x="-76" y="34">SAN POLO</text><text x="14" y="14">RIALTO</text><text x="46" y="91" transform="rotate(-90 46 91)">MERCERIE</text></g><circle cx="'+t[0]+'" cy="'+t[1]+'" r="4" fill="#ffbf32" stroke="#623723"/><circle cx="'+x+'" cy="'+z+'" r="3.4" fill="#d72818" stroke="white"/></svg><small>Red is you · Gold is your destination · Blue is shelter</small>',[],'Keep walking')
+}
+
+if(typeof window!=='undefined')window.addEventListener('pagehide',()=>{if(west)caseFile.pos=[x,z,yaw];keep()})
+Promise.all([images(),decorate()]).then(()=>{square();surrounds();marketBuild();bundle();ready=true;if(preview){document.querySelector('.strap').textContent='Chapter II · Separate preview';$('direct').hidden=true}$('direct').disabled=false;$('begin').disabled=false;$('loading').textContent=preview?'The Stolen Red':runData.last?'Continue playing':'Start playing'}).catch(err=>{console.error(err);$('loading').textContent='Reload';$('begin').disabled=false;$('begin').onclick=()=>location.reload()})
 
 
 </script>
