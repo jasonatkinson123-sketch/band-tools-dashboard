@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"
+    />
+    <title>The Last Carol · Derby, Christmas 1912</title>
+    <link rel="stylesheet" href="style.css?v=25" />
+  </head>
+  <body>
+    <canvas id="world" aria-label="Third-person view of Derby"></canvas>
+    <div id="vignette"></div>
+    <main id="title">
+      <img class="frontispiece" src="green.webp" fetchpriority="high" alt="Winter dusk on Birmingham Green. Families cross the snow toward the glowing windows of the Sterling Opera House." />
+      <div class="border"></div>
+      <div class="cover">
+        <div class="sprig"><i></i> ❦ <i></i></div>
+        <div class="kicker">DERBY • CONNECTICUT</div>
+        <h1><em>The</em> Last<br />Carol</h1>
+        <div class="year">Christmas &nbsp;1912</div>
+        <div class="rule">✧</div>
+        <button id="begin" disabled>Opening the town…</button>
+        <button id="restart" hidden>Start Over</button>
+        <button id="previous" hidden>Restore Previous Adventure</button>
+        <button id="extended" hidden>Begin extended story</button>
+        <div id="titleopts">
+          <button id="guide">How to play</button><span>•</span
+          ><button id="credits">Program notes</button>
+        </div>
+      </div>
+    </main>
+    <section id="hud" hidden>
+      <div id="goal">
+        <span id="chapter"></span>
+        <div id="task"></div>
+        <small id="dir"></small>
+      </div>
+      <button id="journal" aria-label="Open journal">☰ &nbsp; Journal</button>
+      <div id="navigation">
+        <button id="cycleBell" hidden>Ring bell</button>
+        <button id="album" title="Wildlife album (C)" hidden>
+          <svg aria-hidden="true" viewBox="0 0 26 22"><path d="M2 6h22v14H2zM5 6V3h5v3m6 0V2h5v4M3 9h4m12 0h4"/><circle cx="13" cy="13" r="5.5"/><circle cx="13" cy="13" r="2.6"/></svg>
+          <span id="roll">0 / 14</span>
+        </button>
+        <button id="focus" hidden title="Turn toward the next clue (F)">
+          <svg aria-hidden="true" viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="9" />
+            <path d="M16 6L14 14L7 17L10 10Z" fill="currentColor" /></svg
+          >Face clue
+        </button>
+        <button id="trail" hidden aria-pressed="true" title="Hide the gold trail (T)">
+          <svg aria-hidden="true" viewBox="0 0 24 24">
+            <path d="M4 20H13C21 20 21 13 14 13H9C2 13 3 6 8 6H16" />
+            <circle cx="18" cy="6" r="2" /></svg
+          ><span id="trailLabel">Trail on</span>
+        </button>
+      </div>
+      <button id="discovery" hidden></button>
+      <button id="plate" hidden aria-live="polite"><img alt=""><span><strong></strong><small></small></span></button>
+      <div id="finder" hidden><b></b><i></i></div>
+      <div id="sight" hidden>●</div>
+      <div id="hint"></div>
+      <div id="toast" role="status"></div>
+      <button id="prompt" hidden></button>
+      <div id="keys">
+        <kbd>WASD</kbd> Move &nbsp; Drag to look &nbsp; <kbd>Shift</kbd> Run &nbsp; <kbd>Space</kbd> Jump
+        &nbsp; <kbd>E</kbd> Use &nbsp; <kbd>F</kbd> Face clue &nbsp; <kbd>T</kbd> Trail &nbsp;
+        <kbd>M</kbd> Map
+      </div>
+      <div id="touch">
+        <div id="stick"><i></i></div>
+        <button id="sprint">Run</button><button id="jump">Jump</button>
+      </div>
+    </section>
+    <section id="afterword" hidden>
+      <article aria-live="polite"><strong id="lastLabel"></strong><p id="lastLine"></p></article>
+      <button id="explore">Explore Derby</button>
+    </section>
+    <div id="captions"></div>
+    <div id="dialog" hidden>
+      <b></b>
+      <p></p>
+      <aside id="stamp"></aside>
+      <button>Continue &nbsp; E</button><button id="playOn">Play on</button>
+    </div>
+    <section id="overlay" hidden><article id="panel"></article></section>
+    <div id="error" hidden role="alert"></div>
+    <script>
+      window.addEventListener('error', (event) => {
+        let el = document.getElementById('error')
+        el.hidden = false
+        el.textContent =
+          event.message || 'Could not open game.js. Reload the page or check the project files.'
+      })
+    </script>
+    <script src="game.js?v=25"></script>
+  </body>
+</html>
