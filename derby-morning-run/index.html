@@ -1,0 +1,339 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#081b2c">
+<title>The Morning Run · Derby, Connecticut</title>
+<link rel="preload" as="image" href="morning.webp">
+<link rel="preload" as="image" href="students.webp">
+<link rel="preload" as="font" href="Oswald_700Bold.woff" type="font/woff" crossorigin>
+<link rel="stylesheet" href="game.css">
+</head>
+<body>
+<dialog id="recovery" aria-labelledby="recoveryTitle" style="max-width:min(390px,85vw);padding:24px;background:#102941;color:white;border-radius:18px;font:17px/1.4 system-ui">
+ <h2 id="recoveryTitle" style="font-size:21px;margin:0">Morning Run</h2>
+ <p id="recoveryText">The game couldn’t load. Check your connection and try again.<br>El juego no se cargó. Revisa tu conexión e inténtalo otra vez.</p>
+ <button style="font:700 17px system-ui;padding:14px;color:#102941;background:#ffcd55;border-radius:10px" type="button" onclick="location.reload()">Reload · Recargar</button>
+</dialog>
+<script>
+// The recovery control also works when a required game script fails to load.
+(()=>{
+ let blocked=false,ready=false;
+ const panel=document.getElementById('recovery');
+ function report(){
+  if(blocked)return;blocked=true;
+  if(ready){
+   try{stopFrame();stopTrial();score.stop();AUDIO.hush()}catch{}
+   document.getElementById('recoveryText').textContent=document.documentElement.lang==='es'?'Se interrumpió el juego. Recarga para volver al inicio con el último progreso guardado.':'The game was interrupted. Reload to return to the title with your last saved progress.'
+  }
+  if(panel.showModal)panel.showModal();else panel.setAttribute('open','')
+ }
+ panel.oncancel=e=>e.preventDefault();
+ window.addEventListener('error',e=>{
+  if(e.target?.tagName==='SCRIPT'||e.target?.rel==='stylesheet'||(e.error&&(!ready||/\/(game|highway|world|driving|honors|town|course|route|valley|motor|iron)\.js(?:$|\?)/.test(e.filename)||e.filename===location.href)))report()
+ },true);
+ document.addEventListener('DOMContentLoaded',()=>{
+  try{if(typeof Valley!=='object'||typeof Visuals!=='object'||!document.styleSheets.length)report();else ready=true}catch{report()}
+ });
+ let last;
+ document.addEventListener('click',e=>{
+  const btn=e.target.closest?.('button');if(!btn||panel.contains(btn))return;
+  const before=last;
+  // Compare what the button does. A refreshed Next or Retry stays usable
+  // while a new action appearing underneath a double-tap is protected.
+  const name=btn.id||['road','award','cmd','valley','goal','campus','tour','language','level','ride','car'].map(k=>btn.dataset[k]!=null?k+'-'+btn.dataset[k]:'').join('');
+  const repeat=e.detail>0&&before&&btn!==before.btn&&(!name||name!==before.name)&&(btn.closest('dialog')!==before.layer||!before.btn.isConnected||!before.btn.getClientRects().length)&&
+   e.timeStamp-before.time<320&&Math.hypot(e.clientX-before.x,e.clientY-before.y)<12;
+  if(blocked||repeat){e.preventDefault();e.stopImmediatePropagation();return}
+  last=e.detail?{btn,name,layer:btn.closest('dialog'),time:e.timeStamp,x:e.clientX,y:e.clientY}:null
+ },true)
+})();
+</script>
+<svg xmlns="http://www.w3.org/2000/svg" style="position:absolute;width:0;height:0" aria-hidden="true">
+<defs>
+<symbol id="i-bus" viewBox="0 0 36 36"><g fill="currentColor"><rect x="6" y="3" width="24" height="27" rx="5"/><rect x="8" y="26" width="5" height="8" rx="2"/><rect x="23" y="26" width="5" height="8" rx="2"/><rect x="2" y="11" width="3" height="8" rx="1"/><rect x="31" y="11" width="3" height="8" rx="1"/></g><g fill="#0c2131"><rect x="9" y="10" width="18" height="9" rx="1.5"/><circle cx="11" cy="24" r="2"/><circle cx="25" cy="24" r="2"/><rect x="13" y="5.25" width="10" height="2.3" rx="1"/><rect x="15" y="23" width="6" height="2" rx=".7"/></g></symbol>
+<symbol id="i-sound" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3z" fill="currentColor"/><path d="M16 8q4 4 0 8M19 5q7 7 0 14"/></symbol>
+<symbol id="i-mute" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3z" fill="currentColor"/><path d="m16 9 6 6m0-6-6 6"/></symbol>
+<symbol id="i-screen" viewBox="0 0 24 24"><path d="M8 4H4v4m12-4h4v4M8 20H4v-4m12 4h4v-4"/></symbol>
+<symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.2"/><ellipse cx="12" cy="12" rx="4" ry="9.2"/><path d="M3 12h18"/></symbol>
+<symbol id="i-play" viewBox="0 0 24 24"><path d="M6 3.5v17L20 12z" fill="currentColor"/></symbol>
+<symbol id="i-pause" viewBox="0 0 24 24"><path stroke-width="4" d="M8 5v14M16 5v14"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="M5 5l14 14M5 19 19 5"/></symbol>
+<symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M9 9a3 3 0 1 1 4 2.8Q12 12 12 14M12 17v.1"/></symbol>
+<symbol id="i-trophy" viewBox="0 0 24 24"><path d="M6.5 3h11v6.5a5.5 5.5 0 1 1-11 0zM6 5H2c0 4 1.5 6.5 5 6.5M18 5h4c0 4-1.5 6.5-5 6.5M12 15v5m-5 1h10"/></symbol>
+<symbol id="i-route" viewBox="0 0 24 24"><circle cx="5" cy="17.8" r="2.3"/><path d="M8 18h9a3 3 0 1 0 0-6H6.5a3 3 0 1 1 0-6H11M16.8 9.5S14 6.7 14 5a2.8 2.8 0 0 1 5.6 0c0 1.7-2.8 4.5-2.8 4.5z"/></symbol>
+<symbol id="i-horn" viewBox="0 0 32 24"><path d="M6 11q-3 0-3 3t3 3h5v-4H8l11-5v10l-8-1M2 9l4 5M2 6l2 4" stroke-width="2.6"/><path d="M23 9q3 3.5 0 7m4-10q6 6.5 0 13"/></symbol>
+<symbol id="i-door" viewBox="0 0 24 24"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M12 3v18M6.8 6v5m10.4-5v5"/></symbol>
+<symbol id="i-brake" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M4 5q-5 7 0 14M20 5q5 7 0 14M12 9v3m0 3v.1"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M4 13l5 5L20 6" stroke-width="3"/></symbol>
+<symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 2 1 21h22zM12 9v4m0 4v.1"/></symbol>
+<symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 1 1 8 0v3"/></symbol>
+<symbol id="i-person" viewBox="0 0 24 24"><circle cx="12" cy="7" r="4"/><path d="M4 21v-2a8 6 0 1 1 16 0v2Z"/></symbol>
+<symbol id="i-finish" viewBox="0 0 24 24"><path d="M4 22V3M4 4Q8 1 13 4T21 4V15Q17 17 12 15T4 15Z" fill="currentColor"/></symbol>
+<symbol id="i-yellow" viewBox="0 0 58 44">
+<g stroke="#122639" stroke-width="2">
+ <path fill="#ec9614" d="M2 16Q2 10 5 9H7V20H3Z M56 16Q56 10 53 9H51V20H55Z"/>
+ <rect x="10" y="33" width="9" height="10" fill="#162c38" rx="2.3"/><rect x="39" y="33" width="9" height="10" fill="#162c38" rx="2.3"/>
+ <path d="M7 33V10Q7 4 14 3Q29 .4 44 3Q51 4 51 10V33Q50 39 44 39H14Q7 39 7 33Z" fill="#ffbf1f"/>
+ <rect x="10" y="11" width="38" height="13" rx="2" fill="#23506a"/>
+</g>
+<g stroke="none">
+ <path fill="#5187a0" d="M11 13H26L16 22H11ZM33 13H45L35 22H31V17Z"/>
+ <rect x="28" y="11" width="2" height="12" fill="#0e2638"/>
+ <rect x="19" y="5" width="20" height="4" rx="1.4" fill="#132e42"/>
+ <g fill="#c63924"><circle cx="13" cy="7" r="2.6"/><circle cx="45" cy="7" r="2.6"/></g>
+ <rect x="7" y="34" width="44" height="4" rx="2" fill="#192730"/>
+ <rect x="21" y="27" width="16" height="6" rx="1.3" fill="#34404b"/>
+ <g fill="#fff7cd"><circle cx="14" cy="30" r="3"/><circle cx="44" cy="30" r="3"/></g>
+ <path stroke="#ffbd19" stroke-width="1.1" d="M23 29H35M23 31H35"/>
+</g></symbol>
+<symbol id="i-camera" viewBox="0 0 28 24"><path d="M4 6H8L10.2 3H17.8L20 6H24A2 2 0 0 1 26 8V19A2 2 0 0 1 24 21H4A2 2 0 0 1 2 19V8Q2 6 4 6Z"/><circle cx="14" cy="13" r="4.5"/><path d="M22 9H23"/></symbol>
+<symbol id="i-wheel" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.2"/><circle cx="12" cy="12" r="2.6"/><path d="M2.8 11H9.2M3.7 14L10 15L11 21M21 11H14.8M20.3 14L14 15L13 21"/></symbol>
+<symbol id="i-aerial" viewBox="0 0 26 24"><path d="M2 8L13 2 24 8 13 14Z M3 13L13 18 23 13M3 17L13 22 23 17"/></symbol>
+<symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 2 3 5v6q0 7 9 11 9-4 9-11V5Z"/><path d="m7.5 11.7 3.1 3.3 6.2-6.4" stroke-width="2.5"/></symbol>
+<linearGradient id="carBlue" x2=".3" y2="1"><stop stop-color="#cffaff"/><stop offset=".23" stop-color="#61d3ff"/><stop offset=".62" stop-color="#2589d8"/><stop offset="1" stop-color="#1554a1"/></linearGradient>
+<linearGradient id="carGlass" x2="0" y2="1"><stop stop-color="#09283f"/><stop offset="1" stop-color="#5d8da5"/></linearGradient>
+<symbol id="carPic" viewBox="0 0 164 84">
+ <g stroke="none">
+  <ellipse cx="82" cy="73" rx="80" ry="7" fill="#021027" opacity=".4"/>
+  <path fill="#0d2133" d="M8 34L19 26 37 21 52 10Q59 5 73 5H94Q103 5 112 13L126 27 148 34 157 40 159 60 155 66 9 66 5 62Z"/>
+  <path fill="url(#carBlue)" stroke="#133056" stroke-width="2" d="M8 35Q11 30 25 27L38 24 54 12Q59 8 74 8H95Q102 8 110 15L124 29 143 34Q154 37 156 45L158 60 152 64 11 63 5 58Z"/>
+  <path fill="url(#carGlass)" stroke="#14375a" stroke-width="2" d="M37 29L55 15Q60 11 70 11H93Q100 11 106 16L119 30Z"/>
+  <path fill="#e9fbff" opacity=".46" d="M53 26L66 12 75 12 60 27ZM82 28L96 13 100 14 87 28Z"/>
+  <path stroke="#122d43" stroke-width="4" d="M74 11 73 29M98 12 105 30"/>
+  <path stroke="#b3efff" stroke-width="2" d="M22 30L110 32 137 35M45 53 106 53 113 48"/>
+  <path stroke="#145284" stroke-width="1.6" d="M75 31V53M51 34 44 50M106 33 107 49M52 37H59M80 37H87"/>
+  <path fill="#0f3757" d="M7 55L108 58 150 54 156 52 157 61 150 64 10 63Z"/>
+  <path fill="#b7e4f5" d="M43 60L105 60 104 63 43 63ZM133 59L154 57 154 60 133 62Z"/>
+  <path fill="#f74844" d="M9 34H24L21 42 7 43Z"/><path fill="#fff5e1" d="M10 35H20V37H9Z"/>
+  <path fill="#102f45" d="M137 39 156 41 158 52 142 52Z"/>
+  <path fill="#fff7bf" stroke="#ecffff" stroke-width="2" d="M128 39 145 40 142 45 134 45Z"/><path stroke="#89b3c2" d="M146 46H155M146 49H155"/>
+  <path fill="#ffbd31" d="M138 52H149V57H138Z"/>
+  <path fill="#095283" d="M96 27Q89 26 92 33H104V29Z"/>
+  <g id="carTire">
+   <circle cx="30" cy="60" r="17.5" fill="#0a2039"/><circle cx="30" cy="60" r="13.7" fill="#192e43" stroke="#395469" stroke-width="2"/>
+   <circle cx="30" cy="60" r="9.5" fill="#637f98" stroke="#c4e6f0" stroke-width="2"/>
+   <path d="M30 52V68M22 60H38M24 54L36 66M24 66L36 54" stroke="#cadee9" stroke-width="2.7"/>
+   <circle cx="30" cy="60" r="3.7" fill="#354c60"/>
+  </g>
+  <use href="#carTire" x="88"/>
+ </g>
+</symbol>
+<symbol id="i-auto" viewBox="0 0 24 24"><path d="M3.5 10 6 4.8Q6.4 4 7.5 4H16.5Q17.6 4 18 4.8L20.5 10 22 12V18H2V12L3.5 10ZM4 10H20M2 9H4M20 9H22M5 18V20M19 18V20M5.2 14h2M16.8 14h2M10 16h4"/></symbol>
+<symbol id="i-go" viewBox="0 0 24 24"><path d="M4 12H20M13 5L20 12 13 19" stroke-width="3"/></symbol>
+<symbol id="i-mirrors" viewBox="0 0 24 24"><path d="M2 3Q7 3 9 8V16H2ZM22 3Q17 3 15 8V16H22ZM5 16V21M19 16V21"/></symbol>
+<symbol id="i-crossing" viewBox="0 0 24 24"><path d="M3 7H8V2M16 2V7H21M21 15H16V21M8 21V15H3"/></symbol><symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 22c-1-1-8-8-8-13a8 8 0 1 1 16 0c0 5-7 12-8 13Z"/><circle cx="12" cy="9" r="3.2"/></symbol></defs></svg>
+<main id="app">
+<section id="titleScreen" aria-labelledby="gameName">
+ <div class="soundCorner"><button id="musicPlay" aria-pressed="false">♫</button><button id="mixOpen" aria-label="Audio"><svg><use href="#i-sound"/></svg></button></div>
+ <div class="titleScene" aria-hidden="true"></div>
+ <div class="mapleDrift" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+ <div class="titleGroup">
+  <div class="titleSign">
+   <h1 id="gameName" lang="en" aria-label="The Morning Run">
+    <svg class="runMark" viewBox="0 0 768 454" aria-hidden="true">
+     <defs>
+      <linearGradient id="porcelain" x2="0" y2="1">
+       <stop stop-color="#fff"/><stop offset=".62" stop-color="#fffcf0"/><stop offset="1" stop-color="#ffeac4"/>
+      </linearGradient>
+      <linearGradient id="sunGold" x2="0" y2="1">
+       <stop stop-color="#ffec76"/><stop offset=".25" stop-color="#ffce34"/><stop offset=".7" stop-color="#ffb41b"/><stop offset="1" stop-color="#ff9115"/>
+      </linearGradient>
+      <g id="theType">
+       <path d="M275 0H313V11H301V45H287V11H275ZM319 0H333V16H345V0H359V45H345V28H333V45H319ZM367 0H402V11H381V17H399V27H381V34H402V45H367Z"/>
+      </g>
+      <g id="morningType" fill-rule="evenodd">
+       <path d="M0 130V0H36L56 60L76 0H112V130H82V63L64 115H48L30 63V130Z"/>
+       <path d="M122 17L139 0H197L214 17V113L197 130H139L122 113ZM155 29V101L158 104H178L181 101V29L178 26H158Z"/>
+       <path d="M224 130V0H299L316 17V64L302 78L322 130H286L269 83H257V130ZM257 26V57H280L283 54V29L280 26Z"/>
+       <path id="blockN" d="M328 130V0H359L391 66V0H422V130H391L359 65V130Z"/>
+       <path d="M433 0H467V130H433Z"/>
+       <use href="#blockN" x="150"/>
+       <path d="M583 17L600 0H659L676 17V44H643V29L640 26H619L616 29V101L619 104H640L643 101V81H627V56H676V113L659 130H600L583 113Z"/>
+      </g>
+      <g id="runType" fill-rule="evenodd">
+       <path d="M135 164V0H235L257 22V79L239 97L265 164H217L195 106H179V164ZM179 34V72H209L213 68V38L209 34Z"/>
+       <path d="M272 0H317V125L321 129H349L353 125V0H398V142L376 164H294L272 142Z"/>
+       <path d="M412 164V0H454L499 86V0H541V164H499L454 78V164Z"/>
+      </g>
+      <g id="speedLines">
+       <path d="M0 3H120V35H21ZM30 47H120V75H49ZM58 87H120V111H74Z"/>
+       <path d="M676 3H556V35H655ZM646 47H556V75H627ZM618 87H556V111H602Z"/>
+      </g>
+      <g id="titleLetters">
+       <use href="#theType"/>
+       <use href="#morningType" y="61"/>
+       <use href="#runType" y="205"/>
+       <use href="#speedLines" y="205"/>
+      </g>
+     </defs>
+     <g transform="matrix(1 -.065 -.19 1 72 60)" stroke-linejoin="round">
+      <use href="#titleLetters" x="-2" y="13" stroke="#041524" stroke-width="20" fill="#041524"/>
+      <use href="#titleLetters" y="7" stroke="#173953" stroke-width="11" fill="#173953"/>
+      <use href="#titleLetters" stroke="#051b30" stroke-width="16" fill="#051b30"/>
+      <path d="M95 26L259 14V31H105ZM417 14L581 26L571 31H417Z" fill="#ffcb32"/>
+      <use href="#theType" fill="#ffcf35"/>
+      <use href="#morningType" y="61" fill="url(#porcelain)"/>
+      <use href="#runType" y="205" fill="url(#sunGold)"/>
+      <use href="#speedLines" y="205" fill="url(#sunGold)"/>
+     </g>
+    </svg>
+   </h1>
+   <div class="titleTown" lang="en">Derby, Connecticut</div>
+  </div>
+  <div class="titleChoices" role="group" aria-label="Play · Jugar">
+   <button type="button" lang="en" data-language="en" aria-label="Play in English"><span aria-hidden="true"></span>English</button>
+   <button type="button" lang="es" data-language="es" aria-label="Jugar en español"><span aria-hidden="true"></span>Español</button>
+  </div>
+ </div>
+</section>
+<section id="home" aria-label="Morning Run" hidden>
+<header>
+ <button class="brand" id="showTitle" type="button"><svg class="bus" aria-hidden="true"><use href="#i-bus"/></svg><span lang="en">MORNING <b>RUN</b><small>DERBY, CONNECTICUT</small></span></button>
+ <button class="fleetstat" id="levels" aria-haspopup="dialog"><svg><use href="#i-trophy"/></svg><span data-t="levels"></span><b id="progress">0 / 7</b><i id="badges" aria-hidden="true"></i></button>
+ <nav>
+  <button id="practice" class="tool" aria-haspopup="dialog"><svg><use href="#i-auto"/></svg><span data-t="carPractice"></span></button>
+  <button id="help" class="tool"><svg><use href="#i-help"/></svg><span data-t="help"></span></button>
+  <button id="lang" class="tool"><svg><use href="#i-globe"/></svg><span>Español</span></button>
+  <button class="tool audio"><svg><use href="#i-sound"/></svg></button>
+  <button class="tool expand"><svg><use href="#i-screen"/></svg></button>
+ </nav>
+</header>
+<div id="town">
+ <div id="map">
+  <canvas id="atlas" aria-hidden="true"></canvas>
+  <svg id="course" viewBox="0 0 1000 760" preserveAspectRatio="none" aria-hidden="true"></svg>
+  <div class="landmark river" style="left:16%;top:68%;--a:48deg">Housatonic River</div>
+  <div class="landmark river" style="left:54.6%;top:38%;--a:-80deg">Naugatuck River</div>
+  <div class="landmark woods" style="left:22.5%;top:7%">Osbornedale</div>
+  <div class="landmark greenname" style="left:45.5%;top:58.8%">Derby Green</div>
+
+  <div class="landmark detail" style="left:79%;top:37.4%">Sentinel Hill</div>
+  <div class="landmark detail" style="left:30%;top:74%">Main Street</div>
+  <div class="landmark detail hospital" style="left:42.8%;top:27.3%">Griffin Hospital</div>
+  <div id="schools" role="group"></div>
+  <div id="pins" role="group" aria-labelledby="choose"></div>
+ </div>
+ <div id="compass" aria-hidden="true"><b>N</b><svg viewBox="0 0 44 54"><path fill="#18334a" d="M22 3L38 47 22 37 6 47Z"/><path fill="#ed513b" d="M22 3V37L6 47Z"/></svg></div>
+ <div id="notice" data-t="mapNote"></div>
+ <button id="safety" aria-haspopup="dialog"><svg aria-hidden="true"><use href="#i-shield"/></svg><span data-t="safetyInfo"></span></button>
+ <button id="quick8" aria-label="Route 8"><b>8</b><span data-t="ride8"></span><svg class="carPic" aria-hidden="true"><use href="#carPic"/></svg></button>
+ <button id="guide" aria-haspopup="dialog"><svg><use href="#i-pin"/></svg><span data-t="landmarks"></span><b id="tourCount"></b><svg class="goIcon"><use href="#i-go"/></svg></button>
+</div>
+<aside id="deck">
+ <div id="cover"><div id="leaves" aria-hidden="true"></div></div>
+ <div class="intro"><h1 id="choose" tabindex="-1"></h1><div id="forecast"></div><div id="plan"></div></div>
+ <div id="ticket">
+  <div class="pickline" aria-live="polite" aria-atomic="true"><span id="routeID"></span><strong id="area"></strong></div>
+  <ol id="itinerary"></ol>
+  <button id="school" aria-haspopup="dialog"><svg><use href="#i-finish"/></svg><span><small data-t="destination"></small><strong></strong></span><svg class="chev" viewBox="0 0 24 24"><path d="M5 9L12 16L19 9"/></svg></button>
+ </div>
+ <div class="depart">
+  <div id="record"><svg><use href="#i-trophy"/></svg><span data-t="busBest"></span><b id="earnedStars"></b><strong id="busBest"></strong></div>
+  <div id="launchHint" role="status" aria-atomic="true"></div>
+  <div id="modeRow"><button id="start" class="primary"><svg><use href="#i-play"/></svg><span></span></button>
+  <button id="iron" class="primary"><svg class="carPic" aria-hidden="true"><use href="#carPic"/></svg><span></span><svg class="seal" aria-hidden="true"><use href="#i-lock"/></svg></button></div>
+ </div>
+</aside>
+</section>
+<section id="play" hidden aria-label="Morning Run">
+<canvas id="scene" aria-hidden="true"></canvas>
+<div class="hud">
+<div class="where"><svg class="bus"><use href="#i-bus"/></svg><div><span id="stop"></span><strong id="place"></strong><div class="progressRow"><div id="track"><i></i><i></i><i></i><i></i></div><b id="starCount" aria-live="polite"></b></div></div></div>
+<div id="signal"><i></i><span></span><i></i></div>
+<div class="stats"><div class="scoring"><span data-t="score">Score</span><strong id="score">0</strong></div><div class="scoring money"><span data-t="bank"></span><strong id="money">$0</strong></div><button class="tool" id="switch"></button><button class="tool audio"><svg><use href="#i-sound"/></svg></button><button class="tool" id="pause"><svg><use href="#i-pause"/></svg></button></div>
+</div>
+<div id="mirrorTag"></div>
+<div id="poi" hidden><svg><use href="#i-pin"/></svg><div><span></span><strong></strong></div></div>
+<button id="feed" aria-keyshortcuts="F" hidden><canvas id="lens" width="640" height="352" aria-hidden="true"></canvas><span></span><i></i></button>
+<div id="spot" hidden>
+ <canvas id="magnify" width="520" height="254" aria-hidden="true"></canvas>
+ <div><span></span><b></b></div><i></i>
+</div>
+<div id="flash"  aria-hidden="true"></div>
+<div class="roadShade" aria-hidden="true"></div>
+<div id="prompt" role="status" aria-live="polite" aria-atomic="true">
+ <button id="cueTap" type="button" hidden><div class="cueReason"><span></span><kbd id="cueKey"></kbd></div><strong></strong></button>
+ <div id="cueRest" hidden><span></span><strong></strong></div>
+</div>
+<div id="dash">
+ <div id="wheelBox">
+  <div role="slider" id="wheel" tabindex="0" aria-valuemin="-100" aria-valuemax="100" aria-valuenow="0" aria-orientation="horizontal">
+   <svg id="rim" viewBox="-110 -110 220 220" aria-hidden="true">
+    <defs>
+     <linearGradient id="wrap" x2="0" y2="1"><stop stop-color="#5e768a"/><stop offset=".19" stop-color="#263a4a"/><stop offset=".48" stop-color="#14202c"/><stop offset=".82" stop-color="#203442"/><stop offset="1" stop-color="#536274"/></linearGradient>
+     <linearGradient id="alloy" x2="0" y2="1"><stop stop-color="#edf5fe"/><stop offset=".24" stop-color="#8094a4"/><stop offset=".62" stop-color="#354756"/><stop offset="1" stop-color="#162431"/></linearGradient>
+     <g id="spoke">
+      <path d="M31 -19 97 -25 97 12 40 30Z" fill="#0b1622" stroke="#020815" stroke-width="4"/>
+      <path d="M40 -17 91 -22 88 -7 42 5Z" fill="url(#alloy)" stroke="#293f54" stroke-width="1.8"/>
+      <path d="M48 11 78 2" stroke="#405464" stroke-width="3"/>
+     </g>
+    </defs>
+    <use href="#spoke"/><use href="#spoke" transform="scale(-1 1)"/><use href="#spoke" transform="rotate(90)"/>
+    <circle r="92" stroke="#050a10" stroke-width="34"/>
+    <circle r="92" stroke="url(#wrap)" stroke-width="28"/>
+    <circle r="92" stroke="#0c1a26" stroke-width="18"/>
+    <circle r="101" stroke="#8b9cb0" stroke-opacity=".38" stroke-width="2"/>
+    <circle r="82" stroke="#91a6b9" stroke-width="1.6" stroke-dasharray="2 3" opacity=".6"/>
+    <path stroke="#ffc127" stroke-width="25" stroke-linecap="butt" d="M-10-92Q0-93 10-92"/>
+    <path stroke="#ffeb9a" stroke-width="3" d="M-9-102Q0-103 9-102"/>
+    <circle r="49" fill="url(#wrap)" stroke="#060e18" stroke-width="4"/>
+   </svg>
+  </div>
+  <button id="horn" aria-keyshortcuts="Space H"><svg aria-hidden="true"><use href="#i-horn"/></svg><span data-t="horn"></span><kbd data-t="space"></kbd></button>
+  <div class="wheelKeys" aria-hidden="true"><b><i>←</i><span data-t="leftKeys"></span></b><span data-t="steerKeys"></span><b><i>→</i><span data-t="rightKeys"></span></b></div>
+ </div>
+ <div id="readouts">
+ <div class="instrument" id="dial"><strong id="speed"></strong><small>MPH</small></div>
+ <div class="instrument" id="riders"><svg aria-hidden="true"><use href="#i-person"/></svg><span id="count">0 / 8</span></div>
+ </div>
+ <div id="pedals">
+ <div class="pedalBay leftBay">
+  <button class="pedal" id="brake"><i></i><span data-t="brake"></span><kbd>↓</kbd></button>
+  <button id="armLever" aria-keyshortcuts="E" hidden><span class="rail"><svg viewBox="0 0 50 32" aria-hidden="true"><path d="M39 6 28 16l11 10M24 6 13 16l11 10" stroke-width="5"/></svg></span><b><span data-t="stopSign"></span></b></button>
+ </div>
+ <div class="pedalBay rightBay"><button class="pedal" id="gas"><i></i><span data-t="gas"></span><kbd>↑</kbd></button></div>
+ </div>
+</div>
+</section>
+<section id="motor" hidden>
+ <canvas id="windshield" aria-hidden="true"></canvas>
+ <div class="carhead">
+  <div id="carLevel"><svg class="carPic" aria-hidden="true"><use href="#carPic"/></svg><div><small></small><strong></strong><div id="driveBar" hidden><i></i></div></div></div>
+  <div id="carLights"><i></i><span></span><i></i></div>
+  <nav><button class="tool audio"></button><button id="carPause" class="tool"><svg><use href="#i-pause"/></svg></button></nav>
+ </div>
+ <div id="road8" hidden>
+  <div id="nav8"><span data-t="north8"></span><strong id="dist8"></strong><div id="track8"><i></i></div></div>
+  <div id="target8"><small data-t="target8"></small><strong>25</strong>MPH</div>
+  <div id="call8" role="status" aria-live="polite"><span id="hint8"></span><strong id="cue8"></strong></div>
+  <div id="controls8">
+   <div id="carWheel" tabindex="0" role="slider" aria-valuemin="-100" aria-valuemax="100" aria-orientation="horizontal" aria-valuenow="0">
+    <svg id="carRim" viewBox="-110 -110 220 220" aria-hidden="true">
+     <use href="#rim" x="-110" y="-110" width="220" height="220"/>
+     <circle r="42" fill="#102638" stroke="#556d7e" stroke-width="2.3"/>
+     <circle r="36" fill="#172d40" stroke="#081828" stroke-width="1.4"/>
+     <path d="M-20 -13Q0 -8 20 -13V0L0 21 -20 0Z" fill="url(#alloy)" stroke="#e1f6ff" stroke-width="1.4"/>
+     <path d="M-15 -8Q0 -4 15 -8V-1L0 15 -15 -1Z" fill="#1a6496" stroke="none"/>
+     <path d="M-7 -2 0 5 7 -2" stroke="#afedff" stroke-width="4.4"/>
+    </svg>
+    <div class="wheelKeys" aria-hidden="true"><b><i>←</i><span data-t="leftKeys"></span></b><span data-t="steerKeys"></span><b><i>→</i><span data-t="rightKeys"></span></b></div>
+   </div>
+   <div id="dial8"><strong id="mph8">0</strong><span>MPH</span></div>
+   <div id="feet8"><button data-ride="brake"><span data-t="brake"></span><kbd>↓</kbd></button>
+    <button data-ride="gas"><span data-t="gas"></span><kbd>↑</kbd></button></div>
+  </div>
+ </div>
+ <div id="savings"></div>
+ <div id="meters"><div><strong id="mph"></strong> MPH</div><div id="gapBox"><b id="gapFt"></b> <span id="gapLabel"></span></div></div>
+ <div id="carPanel">
+  <div id="carText" role="status" aria-live="polite"><small></small><strong></strong></div>
+  <div id="carButtons"></div>
+ </div>
+</section>
+<dialog id="mix" aria-labelledby="mixTitle"></dialog>
+<dialog id="pop"><div id="popBody"></div></dialog>
+</main>
+<script src="fleet.js"></script><script src="atlas.js"></script><script src="route.js"></script><script src="landmarks.js"></script><script src="course.js"></script><script src="highway.js"></script><script src="driving.js"></script><script src="world.js"></script><script src="town.js"></script><script src="cues.js"></script><script src="game.js"></script><script src="motor.js"></script><script src="iron.js"></script><script src="honors.js"></script><script src="valley-data.js"></script><script src="valley.js"></script>
+</body></html>
